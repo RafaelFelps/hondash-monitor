@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- arco do conta-giros -->
+    <path android:strokeColor="#3A3F49" android:strokeWidth="6" android:strokeLineCap="round"
+        android:pathData="M34,70 A26,26 0 1,1 74,70" />
+    <path android:strokeColor="#E5322D" android:strokeWidth="6" android:strokeLineCap="round"
+        android:pathData="M34,70 A26,26 0 0,1 54,28" />
+    <!-- ponteiro -->
+    <path android:fillColor="#ECEDEF" android:pathData="M52,56 L70,38 L56,58 Z" />
+    <path android:fillColor="#ECEDEF" android:pathData="M54,57 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>

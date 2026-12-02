@@ -1,0 +1,53 @@
+package com.monitorveicular.hondash.data
+
+import android.content.Context
+import com.monitorveicular.hondash.domain.AlertRule
+import com.monitorveicular.hondash.model.SourceType
+import com.monitorveicular.hondash.model.UnitPrefs
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+@Serializable
+data class AppSettings(
+    val source: SourceType = SourceType.HONDASH_BT,
+    val scannerAddress: String = "",
+    val scannerName: String = "",
+    /** UNKNOWN = detectar automaticamente. */
+    val ecuKind: com.monitorveicular.hondash.source.HondaDlcProtocol.EcuKind = com.monitorveicular.hondash.source.HondaDlcProtocol.EcuKind.UNKNOWN,
+    val hondashHost: String = "192.168.4.1",
+    val hondashPort: Int = 5678,
+    val elmAddress: String = "",
+    val elmName: String = "",
+    val units: UnitPrefs = UnitPrefs(),
+    val keepScreenOn: Boolean = true,
+    val alertSound: Boolean = true,
+    val alertVibration: Boolean = true,
+    val autoRecord: Boolean = true,
+    /** Serviço em segundo plano: conecta sozinho quando o carro liga e alerta mesmo com o app fechado. */
+    val backgroundMode: Boolean = true,
+    val chartWindowSec: Int = 60,
+    val shiftLightRpm: Float = 7200f,
+    val alertRules: List<AlertRule> = AlertRule.defaults,
+)
+
+/** Persiste as configurações em SharedPreferences como JSON. */
+class SettingsStore(context: Context?, initial: AppSettings? = null) {
+    /** Sem contexto (testes/prévias) funciona só em memória. */
+    private val prefs = context?.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val _settings = MutableStateFlow(initial ?: load())
+    val settings: StateFlow<AppSettings> = _settings
+
+    private fun load(): AppSettings = (prefs?.getString("json", null)
+        ?.let { runCatching { json.decodeFromString<AppSettings>(it) }.getOrNull() } ?: AppSettings())
+        .let { it.copy(source = SourceType.HONDASH_BT, alertRules = com.monitorveicular.hondash.domain.AlertEngine.mergeWithDefaults(it.alertRules)) }
+
+    fun update(transform: (AppSettings) -> AppSettings) {
+        val next = transform(_settings.value)
+        _settings.value = next
+        prefs?.edit()?.putString("json", json.encodeToString(next))?.apply()
+    }
+}

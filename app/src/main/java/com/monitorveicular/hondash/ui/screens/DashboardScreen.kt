@@ -1,0 +1,122 @@
+package com.monitorveicular.hondash.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.monitorveicular.hondash.data.AppSettings
+import com.monitorveicular.hondash.data.TelemetryRepository
+import com.monitorveicular.hondash.model.Channel
+import com.monitorveicular.hondash.model.Flag
+import com.monitorveicular.hondash.ui.components.FlagPill
+import com.monitorveicular.hondash.ui.components.RpmGauge
+import com.monitorveicular.hondash.ui.components.ShiftLight
+import com.monitorveicular.hondash.ui.components.ValueTile
+import com.monitorveicular.hondash.ui.theme.AppColors
+import com.monitorveicular.hondash.ui.theme.Mono
+
+@Composable
+fun DashboardScreen(repo: TelemetryRepository, settings: AppSettings) {
+    val sample by repo.latest.collectAsStateWithLifecycle()
+    val alerts by repo.alerts.collectAsStateWithLifecycle()
+    val units = settings.units
+    val alertChannels = alerts.mapNotNull { a -> settings.alertRules.find { it.id == a.id }?.channel }.toSet()
+
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val tiles = listOf(Channel.ECT, Channel.IAT, Channel.TPS, Channel.MAP, Channel.AFR, Channel.O2V, Channel.BAT, Channel.IGN,
+        Channel.STFT, Channel.LTFT, Channel.INJ, Channel.IAC, Channel.CAM, Channel.LOAD)
+        .filter { sample == null || sample!![it] != null }
+
+    val alertBanner: @Composable () -> Unit = {
+        alerts.firstOrNull()?.let { a ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .background(if (a.critical) AppColors.Red.copy(alpha = 0.2f) else AppColors.Amber.copy(alpha = 0.18f))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Warning, null, tint = if (a.critical) AppColors.Red else AppColors.Amber)
+                Text("  " + a.message + if (alerts.size > 1) "  (+${alerts.size - 1})" else "",
+                    color = AppColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+    }
+    val gauge: @Composable (Modifier) -> Unit = { mod ->
+        RpmGauge(sample?.get(Channel.RPM), redline = settings.shiftLightRpm + 800f, max = 9000f, modifier = mod) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(units.format(Channel.VSS, sample?.get(Channel.VSS)), fontFamily = Mono, fontWeight = FontWeight.Bold,
+                    fontSize = if (landscape) 48.sp else 64.sp, color = AppColors.Text)
+                Text(units.unit(Channel.VSS), color = AppColors.Muted, fontSize = 13.sp)
+                Spacer(Modifier.height(4.dp))
+                Text("${Channel.RPM.format(sample?.get(Channel.RPM))} rpm", fontFamily = Mono, fontSize = 18.sp, color = AppColors.Muted)
+            }
+        }
+    }
+    val flags: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            FlagPill("VTEC", sample?.has(Flag.VTEC) == true, AppColors.Green)
+            FlagPill("MIL", sample?.has(Flag.MIL) == true, AppColors.Amber)
+            FlagPill("FREIO", sample?.has(Flag.BRAKE) == true, AppColors.Red)
+            FlagPill("A/C", sample?.has(Flag.AC) == true, AppColors.Blue)
+        }
+    }
+    val tileGrid: @Composable (Int) -> Unit = { cols ->
+        tiles.chunked(cols).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { ch -> ValueTile(ch, sample?.get(ch), units, Modifier.weight(1f), warn = ch in alertChannels) }
+                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+    }
+
+    if (landscape) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(0.42f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                ShiftLight(sample?.get(Channel.RPM), settings.shiftLightRpm)
+                gauge(Modifier.weight(1f).fillMaxWidth())
+                flags()
+            }
+            Column(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                alertBanner()
+                tileGrid(3)
+            }
+        }
+        return
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        alertBanner()
+        ShiftLight(sample?.get(Channel.RPM), settings.shiftLightRpm)
+        Spacer(Modifier.height(8.dp))
+        gauge(Modifier.fillMaxWidth().aspectRatio(1.25f))
+        flags()
+        Spacer(Modifier.height(14.dp))
+        tileGrid(2)
+    }
+}

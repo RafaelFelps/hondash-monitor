@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+*.keystore
+keystore.properties
+keystore/
+
+# Assinatura e builds de release
+*.jks
+release/
+*.apk
+*.aab
