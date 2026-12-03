@@ -2,113 +2,115 @@
 
 # 🏁 Monitor Hondash
 
-**Telemetria em tempo real da ECU do seu Honda, direto no celular.**
+**Real-time telemetry from your Honda's ECU, right on your phone.**
 
-Conecte o scanner, ligue o carro e veja rotação, temperatura, mistura, VTEC e códigos de falha ao vivo,
-com gráficos, alertas e relatórios de cada trajeto.
+Plug in the scanner, start the car and watch RPM, coolant temperature, air-fuel ratio, VTEC and trouble codes live,
+with charts, alerts and a report for every drive.
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.5-E84040)
+![Version](https://img.shields.io/badge/version-1.0.5-E84040)
 ![ECUs](https://img.shields.io/badge/ECU-Honda%20OBD1%20%2F%20OBD2A%2092--01-1f2937)
 
-<img src="docs/screenshots/banner.png" alt="Telas do Monitor Hondash" width="100%">
+<img src="docs/screenshots/banner.png" alt="Monitor Hondash screens" width="100%">
 
-[**⬇️ Baixar o APK**](../../releases/latest) · [Funcionalidades](#-funcionalidades) · [Telas](#-telas) · [Como compilar](#%EF%B8%8F-como-compilar)
+[**⬇️ Download the APK**](../../releases/latest) · [Features](#-features) · [Screenshots](#-screenshots) · [Building](#%EF%B8%8F-building)
 
 </div>
 
+> The app's interface is in Brazilian Portuguese.
+
 ---
 
-## ✨ Funcionalidades
+## ✨ Features
 
 | | |
 |---|---|
-| 🎛️ **Painel ao vivo** | Velocímetro e conta-giros com luz de troca de marcha, indicadores de VTEC, injeção (MIL), freio e A/C, e cartões com temperatura do motor e do ar, acelerador, pressão do coletor, mistura (AFR), sonda O2, bateria e avanço de ignição. |
-| 📈 **Gráficos em tempo real** | Escolha os canais e a janela de tempo (30 s, 1 min, 2 min…) e acompanhe a curva de cada sensor com mínimo e máximo. |
-| 🔬 **Análises automáticas** | Correções de combustível (curta e longa), oscilação da sonda lambda, mapa de carga rotação × MAP e outras leituras que ajudam a entender a saúde do motor. |
-| 🎥 **Gravação de sessões** | Grave cada trajeto e veja duração, distância, velocidade e rotação máximas, 0–100 km/h e tempo em VTEC. Pode gravar sozinho quando o carro liga. |
-| 🚨 **Alertas inteligentes** | Avisos com som, vibração e notificação para superaquecimento, rotação alta, mistura pobre, bateria baixa e luz de injeção. Cada alerta fica registrado na sessão com horário, pior valor e duração. |
-| 🩺 **Diagnóstico** | Leia e apague códigos de falha (DTC) com descrição em português, veja mín/máx ao vivo de todos os canais e o log de comunicação com o scanner. |
-| 📄 **Relatórios PDF e CSV** | Exporte um relatório bonito em PDF ou os dados brutos em CSV e compartilhe pelo WhatsApp, e-mail ou Drive. |
-| 🔋 **Segundo plano** | Conecta sozinho quando você liga o carro e continua monitorando com o app fechado. |
-| ⚙️ **Personalizável** | Unidades (°C/°F, km/h/mph), rotação da luz de troca, limites de cada alerta e tipo de ECU. |
+| 🎛️ **Live dashboard** | Speedometer and tachometer with a shift light, VTEC, check engine (MIL), brake and A/C indicators, plus cards for coolant and intake air temperature, throttle, manifold pressure, air-fuel ratio (AFR), O2 sensor, battery voltage and ignition advance. |
+| 📈 **Real-time charts** | Pick the channels and the time window (30 s, 1 min, 2 min…) and follow each sensor's curve with its min and max. |
+| 🔬 **Automatic analysis** | Fuel trims (short and long term), O2 sensor switching, an RPM × MAP load map and other readings that help you understand engine health. |
+| 🎥 **Session recording** | Record every drive and see duration, distance, top speed, max RPM, 0–100 km/h time and time spent in VTEC. It can start recording on its own when the car starts. |
+| 🚨 **Smart alerts** | Sound, vibration and notifications for overheating, over-revving, lean mixture, low battery and the check engine light. Each alert is saved in the session with its time, worst value and duration. |
+| 🩺 **Diagnostics** | Read and clear diagnostic trouble codes (DTCs) with descriptions, see live min/max for every channel and inspect the raw communication log with the scanner. |
+| 📄 **PDF and CSV reports** | Export a clean PDF report or the raw data as CSV and share it over WhatsApp, email or Drive. |
+| 🔋 **Background monitoring** | Connects automatically when you start the car and keeps monitoring with the app closed. |
+| ⚙️ **Customizable** | Units (°C/°F, km/h/mph), shift light RPM, alert thresholds and ECU type. |
 
-## 🔌 Fontes de dados
+## 🔌 Data sources
 
-| Fonte | Conexão | O que oferece |
+| Source | Connection | What it provides |
 |---|---|---|
-| **Scanner Hondash** ([hondash.net](https://hondash.net)) | Bluetooth (SPP) no conector DLC de 3 pinos | Protocolo nativo Honda PGM-FI para ECUs OBD1/OBD2A de 1992 a 2001. Leitura e limpeza de códigos de falha. |
-| **HonDash em Raspberry Pi** | Wi-Fi (WebSocket `ws://<ip>:5678`) | Dados de Hondata K-Pro (v2/v3/v4) e S300 v3 a cada 100 ms. |
-| **OBD-II ELM327** | Bluetooth (SPP) | PIDs do modo 01, leitura (03/07) e limpeza (04) de códigos de falha em carros OBD-II. |
-| **Simulador** | Nenhuma | Dados realistas gerados no celular para testar o app sem carro. |
+| **Hondash scanner** ([hondash.net](https://hondash.net)) | Bluetooth (SPP) on the 3-pin DLC connector | Native Honda PGM-FI protocol for 1992–2001 OBD1/OBD2A ECUs. Reads and clears trouble codes. |
+| **HonDash on a Raspberry Pi** | Wi-Fi (WebSocket `ws://<ip>:5678`) | Data from Hondata K-Pro (v2/v3/v4) and S300 v3 every 100 ms. |
+| **OBD-II ELM327** | Bluetooth (SPP) | Mode 01 PIDs, reading (03/07) and clearing (04) trouble codes on OBD-II cars. |
+| **Simulator** | None | Realistic data generated on the phone, so you can try the app without a car. |
 
-## 📱 Telas
+## 📱 Screenshots
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/painel.png" width="220"><br><b>Painel</b></td>
-    <td align="center"><img src="docs/screenshots/graficos.png" width="220"><br><b>Gráficos ao vivo</b></td>
-    <td align="center"><img src="docs/screenshots/analises.png" width="220"><br><b>Análises</b></td>
-    <td align="center"><img src="docs/screenshots/sessoes.png" width="220"><br><b>Sessões</b></td>
+    <td align="center"><img src="docs/screenshots/dashboard.png" width="220"><br><b>Dashboard</b></td>
+    <td align="center"><img src="docs/screenshots/charts.png" width="220"><br><b>Live charts</b></td>
+    <td align="center"><img src="docs/screenshots/analysis.png" width="220"><br><b>Analysis</b></td>
+    <td align="center"><img src="docs/screenshots/sessions.png" width="220"><br><b>Sessions</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/sessaoDetalhe.png" width="220"><br><b>Detalhe da sessão</b></td>
-    <td align="center"><img src="docs/screenshots/diagnostico.png" width="220"><br><b>Diagnóstico</b></td>
-    <td align="center"><img src="docs/screenshots/ajustes.png" width="220"><br><b>Ajustes</b></td>
+    <td align="center"><img src="docs/screenshots/session-detail.png" width="220"><br><b>Session detail</b></td>
+    <td align="center"><img src="docs/screenshots/diagnostics.png" width="220"><br><b>Diagnostics</b></td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="220"><br><b>Settings</b></td>
     <td></td>
   </tr>
 </table>
 
-### Modo paisagem
+### Landscape mode
 
-O app se adapta ao celular deitado, ideal para usar no suporte do painel.
+The layout adapts when the phone is turned sideways, perfect for a dashboard mount.
 
 <p align="center">
-  <img src="docs/screenshots/painel-paisagem.png" width="49%">
-  <img src="docs/screenshots/graficos-paisagem.png" width="49%">
+  <img src="docs/screenshots/dashboard-landscape.png" width="49%">
+  <img src="docs/screenshots/charts-landscape.png" width="49%">
 </p>
 <p align="center">
-  <img src="docs/screenshots/sessaoDetalhe-paisagem.png" width="49%">
-  <img src="docs/screenshots/diagnostico-paisagem.png" width="49%">
+  <img src="docs/screenshots/session-detail-landscape.png" width="49%">
+  <img src="docs/screenshots/diagnostics-landscape.png" width="49%">
 </p>
 
-## 🚗 Como usar
+## 🚗 Getting started
 
-1. Baixe e instale o APK da [última versão](../../releases/latest).
-2. Pareie o scanner nas configurações de Bluetooth do Android (o Hondash aparece como **"OBD"**, PIN **1234**).
-3. Abra o app, vá em **Ajustes**, escolha a fonte de dados e toque em **Conectar**.
-4. Ligue o carro e acompanhe tudo pelo **Painel**. Para guardar o trajeto, toque em **Iniciar gravação** em **Sessões**.
+1. Download and install the APK from the [latest release](../../releases/latest).
+2. Pair the scanner in Android's Bluetooth settings (the Hondash shows up as **"OBD"**, PIN **1234**).
+3. Open the app, go to **Ajustes** (Settings), choose the data source and tap **Conectar** (Connect).
+4. Start the car and follow everything on the **Painel** (Dashboard). To save the drive, tap **Iniciar gravação** (Start recording) on the **Sessões** (Sessions) tab.
 
-> Sem carro por perto? Escolha a fonte **Simulador** e explore todas as telas.
+> No car nearby? Pick the **Simulador** (Simulator) source and explore every screen.
 
-## 🛠️ Como compilar
+## 🛠️ Building
 
-Requer JDK 17+ e Android SDK (platform 35, build-tools 35).
+Requires JDK 17+ and the Android SDK (platform 35, build-tools 35).
 
 ```bash
-./gradlew testDebugUnitTest      # testes
-./gradlew recordPaparazziDebug   # renderiza as telas em app/src/test/snapshots/images
-./gradlew assembleDebug          # APK de teste
-./gradlew assembleRelease        # APK final (assinatura via keystore.properties; sem ele usa a chave debug)
+./gradlew testDebugUnitTest      # tests
+./gradlew recordPaparazziDebug   # renders the screens into app/src/test/snapshots/images
+./gradlew assembleDebug          # debug APK
+./gradlew assembleRelease        # release APK (signed via keystore.properties; falls back to the debug key)
 ```
 
-Para assinar o release, crie `keystore.properties` na raiz (fora do git) com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`.
+To sign a release build, create `keystore.properties` in the project root (it is git-ignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
-## 🧱 Tecnologias
+## 🧱 Tech stack
 
-- **Kotlin** e **Jetpack Compose** com Material 3, tema escuro
-- Gráficos e medidores desenhados em Canvas, sem bibliotecas externas
-- Serviço em primeiro plano para monitorar com o app fechado
-- **kotlinx.serialization** para sessões e configurações
-- **Paparazzi** para renderizar e testar as telas
-- Protocolos Honda DLC (linha K, 9600 baud) e ELM327 implementados do zero; WebSocket do HonDash via **OkHttp**
+- **Kotlin** and **Jetpack Compose** with Material 3 and a dark theme
+- Charts and gauges drawn on Canvas, with no charting library
+- Foreground service to keep monitoring with the app closed
+- **kotlinx.serialization** for sessions and settings
+- **Paparazzi** to render and test the screens
+- Honda DLC (K-line, 9600 baud) and ELM327 protocols written from scratch; HonDash WebSocket via **OkHttp**
 
 ```
 app/src/main/java/com/monitorveicular/hondash/
-├── source/    # Hondash DLC, HonDash Wi-Fi, ELM327, simulador e dicionário de DTCs
-├── data/      # repositório de telemetria, sessões e ajustes
-├── domain/    # alertas, estatísticas e sessões
-├── export/    # relatórios PDF e CSV
-└── ui/        # telas, gráficos e medidores em Compose
+├── source/    # Hondash DLC, HonDash Wi-Fi, ELM327, simulator and DTC dictionary
+├── data/      # telemetry repository, sessions and settings
+├── domain/    # alerts, statistics and sessions
+├── export/    # PDF and CSV reports
+└── ui/        # Compose screens, charts and gauges
 ```
