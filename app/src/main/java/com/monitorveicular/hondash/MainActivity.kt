@@ -167,6 +167,8 @@ fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = T
                     com.monitorveicular.hondash.ui.screens.tools.FuelScreen(tools, repo) { openTool = null }
                 com.monitorveicular.hondash.ui.screens.tools.Tool.ESTACIONAMENTO ->
                     com.monitorveicular.hondash.ui.screens.tools.ParkingScreen(tools, settings, store, parking) { openTool = null }
+                com.monitorveicular.hondash.ui.screens.tools.Tool.MEDICOES ->
+                    com.monitorveicular.hondash.ui.screens.tools.MeasurementsScreen(repo, settings, tools) { openTool = null }
                 com.monitorveicular.hondash.ui.screens.tools.Tool.CALIBRACAO ->
                     com.monitorveicular.hondash.ui.screens.tools.CalibrationScreen(repo, settings, store) { openTool = null }
             }
