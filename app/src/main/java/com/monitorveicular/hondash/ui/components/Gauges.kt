@@ -94,18 +94,19 @@ fun ShiftFlashOverlay(active: Boolean, modifier: Modifier = Modifier) {
 
 /** Bloco de valor com barra horizontal de faixa. */
 @Composable
-fun ValueTile(channel: Channel, value: Float?, units: UnitPrefs, modifier: Modifier = Modifier, warn: Boolean = false) {
+fun ValueTile(channel: Channel, value: Float?, units: UnitPrefs, modifier: Modifier = Modifier, warn: Boolean = false,
+              valueSp: Int = 26, padDp: Int = 12, showBar: Boolean = true) {
     val frac = value?.let { ((it - channel.min) / (channel.max - channel.min)).coerceIn(0f, 1f) } ?: 0f
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(if (warn) AppColors.Red.copy(alpha = 0.18f) else AppColors.Surface).padding(12.dp),
+        modifier.clip(RoundedCornerShape(14.dp)).background(if (warn) AppColors.Red.copy(alpha = 0.18f) else AppColors.Surface).padding(padDp.dp),
     ) {
         Text(channel.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = AppColors.Muted, maxLines = 1)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(units.format(channel, value), fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 26.sp,
+            Text(units.format(channel, value), fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = valueSp.sp,
                 color = if (warn) AppColors.Red else AppColors.Text)
             Text(" " + units.unit(channel), fontSize = 12.sp, color = AppColors.Muted, modifier = Modifier.padding(bottom = 4.dp))
         }
-        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(AppColors.SurfaceHigh)) {
+        if (showBar) Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(AppColors.SurfaceHigh)) {
             Box(Modifier.fillMaxWidth(frac).height(4.dp).background(if (warn) AppColors.Red else AppColors.Blue))
         }
     }
