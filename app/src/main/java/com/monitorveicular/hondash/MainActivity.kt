@@ -152,7 +152,7 @@ fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = T
             Tab.GRAFICOS -> ChartsScreen(repo, settings, store)
             Tab.SESSOES -> openSession?.let { id -> SessionDetailScreen(repo, settings, id) { openSession = null } }
                 ?: SessionsScreen(repo, settings) { openSession = it }
-            Tab.DIAGNOSTICO -> DiagnosticsScreen(repo, settings)
+            Tab.DIAGNOSTICO -> DiagnosticsScreen(repo, settings, store)
             Tab.AJUSTES -> SettingsScreen(settings, store, repo)
         }
     }

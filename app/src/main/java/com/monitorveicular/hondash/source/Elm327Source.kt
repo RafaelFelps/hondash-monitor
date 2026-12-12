@@ -23,7 +23,7 @@ import java.io.OutputStream
 import java.util.UUID
 
 /** Leitor OBD-II ELM327 via Bluetooth clássico (SPP). Requer o adaptador pareado nas configurações do Android. */
-class Elm327Source(private val adapter: BluetoothAdapter?, private val deviceAddress: String) : TelemetrySource {
+class Elm327Source(private val adapter: BluetoothAdapter?, private val deviceAddress: String, private val intervalMs: Long = 0) : TelemetrySource {
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
     override val state: StateFlow<ConnectionState> = _state
     override var logger: ((String) -> Unit)? = null
@@ -44,12 +44,15 @@ class Elm327Source(private val adapter: BluetoothAdapter?, private val deviceAdd
                     var cycle = 0
                     val last = HashMap<Channel, Float>()
                     while (isActive) {
+                        val cycleStart = System.currentTimeMillis()
                         val pids = if (cycle % 5 == 0) Elm327Protocol.pids else Elm327Protocol.fastPids
                         for (pid in pids) {
                             Elm327Protocol.decodePid(pid, command(pid.command))?.let { last[pid.channel] = it }
                         }
                         onSample(TelemetrySample(System.currentTimeMillis(), HashMap(last)))
                         cycle++
+                        val wait = intervalMs - (System.currentTimeMillis() - cycleStart)
+                        if (wait > 0) delay(wait)
                     }
                 } catch (e: Exception) {
                     if (!isActive) break

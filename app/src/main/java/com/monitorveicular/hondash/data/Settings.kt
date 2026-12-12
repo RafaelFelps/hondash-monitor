@@ -36,6 +36,12 @@ data class AppSettings(
     val shiftLightSound: Boolean = true,
     val shiftLightFlash: Boolean = true,
     val alertRules: List<AlertRule> = AlertRule.defaults,
+    /** Frequência de leitura dos parâmetros. */
+    val pollRate: com.monitorveicular.hondash.domain.PollRate = com.monitorveicular.hondash.domain.PollRate.MAX,
+    /** Gerenciador de DTC: lê os códigos sozinho ao conectar, periodicamente e quando a luz de injeção acende. */
+    val dtcAutoRead: Boolean = true,
+    val dtcAutoIntervalMin: Int = 10,
+    val dtcNotify: Boolean = true,
     /** Versão do formato salvo, para migrações. */
     val schema: Int = 0,
 )

@@ -1,6 +1,7 @@
 package com.monitorveicular.hondash.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,7 +50,7 @@ import com.monitorveicular.hondash.ui.theme.Mono
 import kotlinx.coroutines.launch
 
 @Composable
-fun DiagnosticsScreen(repo: TelemetryRepository, settings: AppSettings) {
+fun DiagnosticsScreen(repo: TelemetryRepository, settings: AppSettings, store: com.monitorveicular.hondash.data.SettingsStore? = null) {
     val dtcs by repo.lastDtcs.collectAsStateWithLifecycle()
     val sample by repo.latest.collectAsStateWithLifecycle()
     val stats by repo.liveStats.collectAsStateWithLifecycle()
@@ -102,6 +103,7 @@ fun DiagnosticsScreen(repo: TelemetryRepository, settings: AppSettings) {
             }
         }
         if (list != null) items(list) { DtcRow(it) }
+        item { DtcManagerSection(repo, settings, store) }
 
         item {
             Section("Mín / Máx ao vivo") {
@@ -161,4 +163,56 @@ private fun DtcRow(d: Dtc) {
             Text(if (d.pending) "Pendente" else "Confirmado", color = AppColors.Muted, fontSize = 12.sp)
         }
     }
+}
+
+@Composable
+private fun DtcManagerSection(repo: TelemetryRepository, settings: AppSettings, store: com.monitorveicular.hondash.data.SettingsStore?) {
+    val history by repo.dtcHistory.history.collectAsStateWithLifecycle()
+    val lastAuto by repo.lastAutoDtcRead.collectAsStateWithLifecycle()
+    val fmt = remember { java.text.SimpleDateFormat("dd/MM/yy HH:mm", java.util.Locale("pt", "BR")) }
+    var confirmWipe by remember { mutableStateOf(false) }
+    Section("Gerenciador automático de códigos") {
+        if (store != null) {
+            SettingToggle("Ler códigos sozinho", settings.dtcAutoRead) { v -> store.update { it.copy(dtcAutoRead = v) } }
+            if (settings.dtcAutoRead) {
+                Text("Lê ao conectar, quando a luz de injeção acende e a cada:", color = AppColors.Muted, fontSize = 12.sp)
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(2, 5, 10, 30, 60).forEach { m ->
+                        androidx.compose.material3.FilterChip(settings.dtcAutoIntervalMin == m, { store.update { it.copy(dtcAutoIntervalMin = m) } },
+                            { Text(if (m < 60) "$m min" else "1 h", fontSize = 12.sp) })
+                    }
+                }
+                SettingToggle("Notificar códigos novos", settings.dtcNotify) { v -> store.update { it.copy(dtcNotify = v) } }
+            }
+        }
+        Text(lastAuto?.let { "Última leitura automática: " + fmt.format(java.util.Date(it)) } ?: "Nenhuma leitura automática nesta conexão.",
+            color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(10.dp))
+        Text("Histórico de códigos", color = AppColors.Text, fontWeight = FontWeight.SemiBold)
+        if (history.isEmpty()) Text("Nenhum código registrado até agora.", color = AppColors.Muted, fontSize = 12.sp)
+        history.forEach { r ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(r.code, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                    color = if (r.active) (if (r.pending) AppColors.Amber else AppColors.Red) else AppColors.Muted, modifier = Modifier.width(72.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(r.description, color = AppColors.Text, fontSize = 13.sp)
+                    val state = when {
+                        r.active -> "Ativo"
+                        r.clearedMs != null -> "Apagado em " + fmt.format(java.util.Date(r.clearedMs))
+                        else -> "Não aparece mais"
+                    }
+                    Text("$state • visto ${r.occurrences}x • 1ª vez ${fmt.format(java.util.Date(r.firstSeenMs))} • última ${fmt.format(java.util.Date(r.lastSeenMs))}",
+                        color = AppColors.Muted, fontSize = 11.sp)
+                }
+            }
+        }
+        if (history.isNotEmpty()) TextButton(onClick = { confirmWipe = true }) { Text("Limpar histórico") }
+    }
+    if (confirmWipe) AlertDialog(
+        onDismissRequest = { confirmWipe = false },
+        title = { Text("Limpar o histórico de códigos?") },
+        text = { Text("Só apaga a lista guardada no celular. Os códigos na ECU continuam lá.") },
+        confirmButton = { TextButton(onClick = { repo.dtcHistory.clearHistory(); confirmWipe = false }) { Text("Limpar", color = AppColors.Red) } },
+        dismissButton = { TextButton(onClick = { confirmWipe = false }) { Text("Cancelar") } },
+    )
 }
