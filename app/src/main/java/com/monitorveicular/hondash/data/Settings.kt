@@ -46,6 +46,8 @@ data class AppSettings(
     val calibrations: List<com.monitorveicular.hondash.domain.ChannelCalibration> = emptyList(),
     /** Salva o local do carro sozinho quando ele é desligado. */
     val parkingAuto: Boolean = true,
+    /** Personalização do Painel. */
+    val dashboard: com.monitorveicular.hondash.domain.DashboardLayout = com.monitorveicular.hondash.domain.DashboardLayout(),
     /** Versão do formato salvo, para migrações. */
     val schema: Int = 0,
 )

@@ -59,9 +59,8 @@ private fun DashboardContent(repo: TelemetryRepository, settings: AppSettings) {
 
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val tiles = listOf(Channel.ECT, Channel.IAT, Channel.TPS, Channel.MAP, Channel.AFR, Channel.O2V, Channel.BAT, Channel.IGN,
-        Channel.STFT, Channel.LTFT, Channel.INJ, Channel.IAC, Channel.CAM, Channel.LOAD)
-        .filter { sample == null || sample!![it] != null }
+    val layout = settings.dashboard
+    val tiles = layout.tiles.filter { !layout.hideMissing || sample == null || sample!![it] != null }
 
     val alertBanner: @Composable () -> Unit = {
         alerts.firstOrNull()?.let { a ->
@@ -78,19 +77,28 @@ private fun DashboardContent(repo: TelemetryRepository, settings: AppSettings) {
             Spacer(Modifier.height(10.dp))
         }
     }
+    val center: @Composable () -> Unit = {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val main = layout.mainValue; val sec = layout.secondaryValue
+            Text(units.format(main, sample?.get(main)), fontFamily = Mono, fontWeight = FontWeight.Bold,
+                fontSize = if (landscape) 48.sp else 64.sp, color = AppColors.Text)
+            Text(units.unit(main).ifEmpty { main.label }, color = AppColors.Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(4.dp))
+            Text("${units.format(sec, sample?.get(sec))} ${units.unit(sec)}", fontFamily = Mono, fontSize = 18.sp, color = AppColors.Muted)
+        }
+    }
     val gauge: @Composable (Modifier) -> Unit = { mod ->
-        RpmGauge(sample?.get(Channel.RPM), redline = settings.shiftLightRpm + 800f, max = 9000f, modifier = mod) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(units.format(Channel.VSS, sample?.get(Channel.VSS)), fontFamily = Mono, fontWeight = FontWeight.Bold,
-                    fontSize = if (landscape) 48.sp else 64.sp, color = AppColors.Text)
-                Text(units.unit(Channel.VSS), color = AppColors.Muted, fontSize = 13.sp)
-                Spacer(Modifier.height(4.dp))
-                Text("${Channel.RPM.format(sample?.get(Channel.RPM))} rpm", fontFamily = Mono, fontSize = 18.sp, color = AppColors.Muted)
-            }
+        when (layout.gaugeStyle) {
+            com.monitorveicular.hondash.domain.GaugeStyle.ARC ->
+                RpmGauge(sample?.get(Channel.RPM), redline = settings.shiftLightRpm + 800f, max = layout.gaugeMaxRpm, modifier = mod) { center() }
+            com.monitorveicular.hondash.domain.GaugeStyle.DIGITAL ->
+                androidx.compose.foundation.layout.Box(mod.clip(RoundedCornerShape(16.dp)).background(AppColors.Surface).padding(12.dp),
+                    contentAlignment = Alignment.Center) { center() }
+            com.monitorveicular.hondash.domain.GaugeStyle.HIDDEN -> {}
         }
     }
     val flags: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        if (layout.showFlags) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             FlagPill("VTEC", sample?.has(Flag.VTEC) == true, AppColors.Green)
             FlagPill("MIL", sample?.has(Flag.MIL) == true, AppColors.Amber)
             FlagPill("FREIO", sample?.has(Flag.BRAKE) == true, AppColors.Red)
@@ -100,14 +108,19 @@ private fun DashboardContent(repo: TelemetryRepository, settings: AppSettings) {
     val tileGrid: @Composable (Int) -> Unit = { cols ->
         tiles.chunked(cols).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { ch -> ValueTile(ch, sample?.get(ch), units, Modifier.weight(1f), warn = ch in alertChannels) }
+                row.forEach { ch ->
+                    ValueTile(ch, sample?.get(ch), units, Modifier.weight(1f), warn = ch in alertChannels,
+                        valueSp = layout.tileSize.valueSp, padDp = layout.tileSize.padDp, showBar = layout.showTileBar)
+                }
                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
             }
             Spacer(Modifier.height(10.dp))
         }
     }
 
-    if (landscape) {
+    val hidden = layout.gaugeStyle == com.monitorveicular.hondash.domain.GaugeStyle.HIDDEN
+    val cols = layout.columns.coerceIn(1, 4)
+    if (landscape && !hidden) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(0.42f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (settings.shiftLightEnabled) ShiftLight(sample?.get(Channel.RPM), settings.shiftLightRpm, range = settings.shiftLightRangeRpm)
@@ -116,7 +129,7 @@ private fun DashboardContent(repo: TelemetryRepository, settings: AppSettings) {
             }
             Column(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 alertBanner()
-                tileGrid(3)
+                tileGrid(cols + 1)
             }
         }
         return
@@ -126,9 +139,10 @@ private fun DashboardContent(repo: TelemetryRepository, settings: AppSettings) {
         alertBanner()
         if (settings.shiftLightEnabled) ShiftLight(sample?.get(Channel.RPM), settings.shiftLightRpm, range = settings.shiftLightRangeRpm)
         Spacer(Modifier.height(8.dp))
-        gauge(Modifier.fillMaxWidth().aspectRatio(1.25f))
+        if (!hidden) gauge(Modifier.fillMaxWidth().aspectRatio(if (layout.gaugeStyle == com.monitorveicular.hondash.domain.GaugeStyle.DIGITAL) 2.2f else 1.25f))
+        else Spacer(Modifier.height(6.dp))
         flags()
         Spacer(Modifier.height(14.dp))
-        tileGrid(2)
+        tileGrid(if (landscape) cols + 1 else cols)
     }
 }

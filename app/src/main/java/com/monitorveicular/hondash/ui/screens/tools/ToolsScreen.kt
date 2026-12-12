@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.LocalParking
 import androidx.compose.material.icons.filled.Timer
@@ -40,6 +41,7 @@ enum class Tool(val label: String, val description: String, val icon: ImageVecto
     COMBUSTIVEL("Combustível", "Abastecimentos, consumo (km/l), gastos e etanol x gasolina", Icons.Filled.LocalGasStation),
     ESTACIONAMENTO("Onde estacionei", "Local salvo quando o carro desliga, com rota até ele", Icons.Filled.LocalParking),
     MEDICOES("Medições", "0-100, retomadas, 402 m, frenagem e medidor de trajeto", Icons.Filled.Timer),
+    PAINEL("Personalizar painel", "Mostrador, valores, ordem, colunas e tamanho dos blocos", Icons.Filled.Dashboard),
     CALIBRACAO("Calibração", "Ajuste fino de velocidade, temperatura, bateria e outros sensores", Icons.Filled.Tune),
 }
 
