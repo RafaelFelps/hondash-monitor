@@ -18,6 +18,11 @@ data class AlertRule(
     val onlyWhenRpmAbove: Float? = null,
     /** Só dispara se a condição durar pelo menos este tempo (filtra picos de leitura). */
     val minDurationMs: Long = 0,
+    /**
+     * Ignora a regra nos primeiros milissegundos depois que o motor pega (ex.: logo após a partida
+     * a bateria ainda está se recuperando e o alternador leva alguns segundos para carregar).
+     */
+    val ignoreAfterStartMs: Long = 0,
     /** Criado pelo usuário (pode ser apagado). */
     val custom: Boolean = false,
     /** Alarme crítico: som de alarme e vibração longa. */
@@ -38,12 +43,17 @@ data class AlertRule(
         fun custom(channel: Channel, above: Boolean, threshold: Float, minDurationMs: Long = 0, critical: Boolean = false,
                    onlyWhenRpmAbove: Float? = null, now: Long = System.currentTimeMillis()) =
             AlertRule("custom_${channel.key}_$now", channel, above, threshold, minDurationMs = minDurationMs,
-                custom = true, critical = critical, onlyWhenRpmAbove = onlyWhenRpmAbove)
+                custom = true, critical = critical, onlyWhenRpmAbove = onlyWhenRpmAbove,
+                ignoreAfterStartMs = if (onlyWhenRpmAbove != null) START_GRACE_MS else 0)
+
+        /** Tempo após a partida em que alarmes "com motor ligado" de tensão ainda não valem. */
+        const val START_GRACE_MS = 15_000L
 
         val defaults = listOf(
             AlertRule("ect_high", Channel.ECT, above = true, threshold = 103f),
             AlertRule("rpm_high", Channel.RPM, above = true, threshold = 7800f),
-            AlertRule("bat_low_running", Channel.BAT, above = false, threshold = 12.8f, onlyWhenRpmAbove = 600f, minDurationMs = 2000),
+            AlertRule("bat_low_running", Channel.BAT, above = false, threshold = 12.8f, onlyWhenRpmAbove = 600f, minDurationMs = 2000,
+                ignoreAfterStartMs = START_GRACE_MS),
             AlertRule("bat_high", Channel.BAT, above = true, threshold = 15.2f),
             AlertRule("o2_lean_wot", Channel.O2V, above = false, threshold = 0.6f, onlyWhenTpsAbove = 80f),
             AlertRule("ltft_lean", Channel.LTFT, above = true, threshold = 15f, onlyWhenRpmAbove = 600f),
@@ -70,18 +80,26 @@ class AlertEngine(rules: List<AlertRule> = AlertRule.defaults) {
 
     private val active = LinkedHashMap<String, ActiveAlert>()
     private val pendingSince = HashMap<String, Long>()
+    /** Momento em que o motor pegou (rotação acima de [RUNNING_RPM]); null com o motor parado. */
+    private var engineStartMs: Long? = null
     var triggeredCount = 0; private set
 
     /** Retorna os alertas ativos e a lista de alertas que acabaram de disparar. */
     fun evaluate(s: TelemetrySample): Pair<List<ActiveAlert>, List<ActiveAlert>> {
         val fresh = ArrayList<ActiveAlert>()
+        s[Channel.RPM]?.let { rpm ->
+            if (rpm > RUNNING_RPM) { if (engineStartMs == null) engineStartMs = s.timestampMs }
+            else if (rpm < STOPPED_RPM) engineStartMs = null
+        }
+        val runningFor = engineStartMs?.let { s.timestampMs - it }
         for (r in rules) {
             if (!r.enabled) { active.remove(r.id); pendingSince.remove(r.id); continue }
             val v = s[r.channel] ?: continue
             val tps = s[Channel.TPS]
             val rpm = s[Channel.RPM]
             val conditionOk = (r.onlyWhenTpsAbove?.let { tps != null && tps > it } ?: true) &&
-                (r.onlyWhenRpmAbove?.let { rpm != null && rpm > it } ?: true)
+                (r.onlyWhenRpmAbove?.let { rpm != null && rpm > it } ?: true) &&
+                (r.ignoreAfterStartMs <= 0 || (runningFor != null && runningFor >= r.ignoreAfterStartMs))
             val hyst = (r.channel.max - r.channel.min) * 0.02f
             val isActive = active.containsKey(r.id)
             val triggered = conditionOk && if (r.above) v > r.threshold else v < r.threshold
@@ -110,10 +128,12 @@ class AlertEngine(rules: List<AlertRule> = AlertRule.defaults) {
         return active.values.toList() to fresh
     }
 
-    fun reset() { active.clear(); pendingSince.clear(); triggeredCount = 0 }
+    fun reset() { active.clear(); pendingSince.clear(); engineStartMs = null; triggeredCount = 0 }
 
     companion object {
         const val MIL_ID = "mil"
+        private const val RUNNING_RPM = 400f
+        private const val STOPPED_RPM = 300f
         val criticalChannels = setOf(Channel.ECT, Channel.RPM, Channel.AFR, Channel.O2V)
 
         /**
@@ -128,7 +148,10 @@ class AlertEngine(rules: List<AlertRule> = AlertRule.defaults) {
                         minDurationMs = if (keepDurations) it.minDurationMs else d.minDurationMs)
                 } ?: d
             }
-            return defaults + saved.filter { it.custom }
+            // Alarmes do usuário "com motor ligado" também esperam a partida estabilizar.
+            return defaults + saved.filter { it.custom }.map {
+                it.copy(ignoreAfterStartMs = if (it.onlyWhenRpmAbove != null) AlertRule.START_GRACE_MS else 0)
+            }
         }
     }
 }

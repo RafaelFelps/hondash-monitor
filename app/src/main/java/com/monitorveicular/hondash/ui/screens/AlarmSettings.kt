@@ -146,7 +146,8 @@ private fun RuleDialog(initial: AlertRule, title: String, allowChannelChange: Bo
         confirmButton = {
             TextButton(onClick = {
                 onSave(initial.copy(channel = channel, above = above, threshold = threshold, minDurationMs = duration, critical = critical,
-                    onlyWhenRpmAbove = if (onlyRunning) (initial.onlyWhenRpmAbove ?: 400f) else null))
+                    onlyWhenRpmAbove = if (onlyRunning) (initial.onlyWhenRpmAbove ?: 400f) else null,
+                    ignoreAfterStartMs = if (onlyRunning) AlertRule.START_GRACE_MS else 0))
             }) { Text("Salvar") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
