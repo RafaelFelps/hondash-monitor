@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
                     if (settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
-                AppRoot(app.repo, app.settings)
+                AppRoot(app.repo, app.settings, tools = app.tools)
             }
         }
     }
@@ -123,7 +123,8 @@ fun missingPermissions(context: Context): Array<String> = buildList {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = Tab.PAINEL, initialSession: String? = null,
-            initialTool: com.monitorveicular.hondash.ui.screens.tools.Tool? = null) {
+            initialTool: com.monitorveicular.hondash.ui.screens.tools.Tool? = null,
+            tools: com.monitorveicular.hondash.data.ToolsData = androidx.compose.runtime.remember { com.monitorveicular.hondash.data.ToolsData(null) }) {
     val settings by store.settings.collectAsStateWithLifecycle()
     val conn by repo.connection.collectAsStateWithLifecycle()
     val rec by repo.recording.collectAsStateWithLifecycle()
@@ -161,6 +162,8 @@ fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = T
             Tab.DIAGNOSTICO -> DiagnosticsScreen(repo, settings, store)
             Tab.FERRAMENTAS -> when (openTool) {
                 null -> com.monitorveicular.hondash.ui.screens.tools.ToolsScreen { openTool = it }
+                com.monitorveicular.hondash.ui.screens.tools.Tool.COMBUSTIVEL ->
+                    com.monitorveicular.hondash.ui.screens.tools.FuelScreen(tools, repo) { openTool = null }
                 com.monitorveicular.hondash.ui.screens.tools.Tool.CALIBRACAO ->
                     com.monitorveicular.hondash.ui.screens.tools.CalibrationScreen(repo, settings, store) { openTool = null }
             }

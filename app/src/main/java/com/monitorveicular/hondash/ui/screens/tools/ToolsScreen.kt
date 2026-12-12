@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +35,7 @@ import com.monitorveicular.hondash.ui.theme.AppColors
 
 /** Ferramentas acessadas pela aba Ferramentas. */
 enum class Tool(val label: String, val description: String, val icon: ImageVector) {
+    COMBUSTIVEL("Combustível", "Abastecimentos, consumo (km/l), gastos e etanol x gasolina", Icons.Filled.LocalGasStation),
     CALIBRACAO("Calibração", "Ajuste fino de velocidade, temperatura, bateria e outros sensores", Icons.Filled.Tune),
 }
 
