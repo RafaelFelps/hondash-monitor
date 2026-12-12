@@ -64,6 +64,9 @@ class TelemetryRepository(
 
     private val _latest = MutableStateFlow<TelemetrySample?>(null)
     val latest: StateFlow<TelemetrySample?> = _latest
+    private val _latestRaw = MutableStateFlow<TelemetrySample?>(null)
+    /** Última amostra antes da calibração (para a tela de calibração). */
+    val latestRaw: StateFlow<TelemetrySample?> = _latestRaw
 
     /** 5 minutos a 10 Hz. */
     private val history = RingBuffer<TelemetrySample>(3000)
@@ -130,7 +133,10 @@ class TelemetryRepository(
         scope.launch {
             for (s in inbox) {
                 throttle.intervalMs = settingsStore.settings.value.pollRate.intervalMs
-                if (throttle.accept(s.timestampMs)) process(s)
+                if (throttle.accept(s.timestampMs)) {
+                    _latestRaw.value = s
+                    process(com.monitorveicular.hondash.domain.Calibration.apply(s, settingsStore.settings.value.calibrations))
+                }
             }
         }
         _sourceFlow.flatMapLatest { it?.state ?: flowOf(ConnectionState.Disconnected) }
@@ -240,7 +246,7 @@ class TelemetryRepository(
         source?.stop()
         source = null
         _sourceFlow.value = null
-        _latest.value = null
+        _latest.value = null; _latestRaw.value = null
         _alerts.value = emptyList()
     }
 
