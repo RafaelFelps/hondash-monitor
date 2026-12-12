@@ -48,6 +48,8 @@ data class AppSettings(
     val parkingAuto: Boolean = true,
     /** Personalização do Painel. */
     val dashboard: com.monitorveicular.hondash.domain.DashboardLayout = com.monitorveicular.hondash.domain.DashboardLayout(),
+    /** Valores mostrados na grade do Android Auto. */
+    val autoTiles: List<com.monitorveicular.hondash.model.Channel> = com.monitorveicular.hondash.auto.AutoGrid.defaults,
     /** Versão do formato salvo, para migrações. */
     val schema: Int = 0,
 )

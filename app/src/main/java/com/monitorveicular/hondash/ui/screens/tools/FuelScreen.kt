@@ -107,7 +107,12 @@ fun FuelScreen(tools: ToolsData, repo: TelemetryRepository?, onBack: () -> Unit)
                             if (!e.fullTank) " (parcial)" else "", color = AppColors.Muted, fontSize = 12.sp)
                         if (e.note.isNotBlank()) Text(e.note, color = AppColors.Muted, fontSize = 12.sp)
                     }
-                    seg?.let { Text(num(it.kmPerLiter) + "\nkm/l", fontFamily = Mono, color = AppColors.Green, fontSize = 14.sp) }
+                    seg?.let {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(num(it.kmPerLiter), fontFamily = Mono, color = AppColors.Green, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text("km/l", color = AppColors.Muted, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
                     IconButton(onClick = { deleting = e }) { Icon(Icons.Filled.Delete, "Apagar", tint = AppColors.Muted) }
                 }
             }

@@ -134,6 +134,52 @@ open class ScreenshotsTest {
     }
 }
 
+/** Ferramentas (só retrato). */
+class ToolsScreenshotsTest {
+    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, maxPercentDifference = 1.0)
+
+    private fun setup(): Triple<TelemetryRepository, SettingsStore, com.monitorveicular.hondash.data.ToolsData> {
+        val store = SettingsStore(null, AppSettings(backgroundMode = false))
+        val repo = TelemetryRepository(paparazzi.context, store, SessionStore(Files.createTempDirectory("s").toFile()))
+        Thread.sleep(150)
+        repo.setConnectionForPreview(ConnectionState.Connected("Hondash OBD • ECU OBD1"))
+        val tools = com.monitorveicular.hondash.data.ToolsData(null)
+        val day = 86_400_000L; val now = 1_765_500_000_000L
+        tools.fuel.set(listOf(
+            com.monitorveicular.hondash.domain.FuelEntry(1, now - 40 * day, 152_310.0, 38.2, 6.19),
+            com.monitorveicular.hondash.domain.FuelEntry(2, now - 26 * day, 152_742.0, 36.9, 6.29, note = "Shell Av. Brasil"),
+            com.monitorveicular.hondash.domain.FuelEntry(3, now - 12 * day, 153_160.0, 40.1, 4.19, com.monitorveicular.hondash.domain.FuelType.ETANOL),
+            com.monitorveicular.hondash.domain.FuelEntry(4, now - 2 * day, 153_480.0, 37.5, 4.15, com.monitorveicular.hondash.domain.FuelType.ETANOL),
+        ))
+        tools.performance.set(listOf(
+            com.monitorveicular.hondash.domain.PerfResult(com.monitorveicular.hondash.domain.PerfTest.ZERO_100, now - day, 8_740, 131.0, 100f, 7_350f),
+            com.monitorveicular.hondash.domain.PerfResult(com.monitorveicular.hondash.domain.PerfTest.ROLL_60_100, now - 2 * day, 5_120, 113.0, 100f, 6_900f),
+            com.monitorveicular.hondash.domain.PerfResult(com.monitorveicular.hondash.domain.PerfTest.QUARTER_MILE, now - 3 * day, 16_480, 402.3, 138f, 7_800f),
+        ))
+        return Triple(repo, store, tools)
+    }
+
+    @Test fun ferramentas() {
+        val (r, s, t) = setup()
+        paparazzi.snapshot { Wrap { AppRoot(r, s, Tab.FERRAMENTAS, tools = t) } }
+    }
+
+    @Test fun combustivel() {
+        val (r, s, t) = setup()
+        paparazzi.snapshot { Wrap { AppRoot(r, s, Tab.FERRAMENTAS, initialTool = com.monitorveicular.hondash.ui.screens.tools.Tool.COMBUSTIVEL, tools = t) } }
+    }
+
+    @Test fun medicoes() {
+        val (r, s, t) = setup()
+        paparazzi.snapshot { Wrap { AppRoot(r, s, Tab.FERRAMENTAS, initialTool = com.monitorveicular.hondash.ui.screens.tools.Tool.MEDICOES, tools = t) } }
+    }
+
+    @Test fun personalizarPainel() {
+        val (r, s, t) = setup()
+        paparazzi.snapshot { Wrap { AppRoot(r, s, Tab.FERRAMENTAS, initialTool = com.monitorveicular.hondash.ui.screens.tools.Tool.PAINEL, tools = t) } }
+    }
+}
+
 /** Mesmas telas com o celular deitado. */
 class LandscapeScreenshotsTest : ScreenshotsTest() {
     override fun deviceConfig() = DeviceConfig.PIXEL_6.copy(

@@ -9,7 +9,7 @@ with charts, alerts and a report for every drive.
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.0.5-E84040)
+![Version](https://img.shields.io/badge/version-1.1.0-E84040)
 ![ECUs](https://img.shields.io/badge/ECU-Honda%20OBD1%20%2F%20OBD2A%2092--01-1f2937)
 
 <img src="docs/screenshots/banner.png" alt="Monitor Hondash screens" width="100%">
@@ -35,6 +35,17 @@ with charts, alerts and a report for every drive.
 | 📄 **PDF and CSV reports** | Export a clean PDF report or the raw data as CSV and share it over WhatsApp, email or Drive. |
 | 🔋 **Background monitoring** | Connects automatically when you start the car and keeps monitoring with the app closed. |
 | ⚙️ **Customizable** | Units (°C/°F, km/h/mph), shift light RPM, alert thresholds and ECU type. |
+| **Parameter alarms** | Create your own alarms on any channel (above/below a limit), with a minimum duration to filter spikes and a critical or warning level. |
+| **Shift light** | Progressive LED bar, beep through the car audio and a flashing screen border at the shift point. |
+| **Automatic DTC manager** | Reads trouble codes on connect, every few minutes and when the check engine light turns on, keeps a history and notifies new codes. |
+| **Polling rate** | Choose how many readings per second the app requests from the ECU and see the real rate. |
+| **Calibration** | Gain and offset per sensor, speedometer correction against GPS and a tire size calculator. |
+| **Fuel log** | Fill-ups, km/l per tank and overall, cost per km, monthly spending and an ethanol vs. gasoline calculator based on your car's real consumption. |
+| **Parking location** | Saves where the car was parked when it is turned off, with walking directions, map and sharing. |
+| **Performance tools** | 0-60, 0-100, 60-100 and 80-120 km/h, 402 m, 1000 m and 100-0 braking, with records, plus a trip meter. |
+| **Dashboard customization** | Gauge style, main values, which tiles appear and in what order, columns and tile size. |
+| **Backup** | Export and import settings, logs and recorded sessions in a single .zip file. |
+| **Android Auto** | Simple grid with up to 6 values on the car's display. |
 
 ## 🔌 Data sources
 
@@ -58,6 +69,12 @@ with charts, alerts and a report for every drive.
     <td align="center"><img src="docs/screenshots/session-detail.png" width="220"><br><b>Session detail</b></td>
     <td align="center"><img src="docs/screenshots/diagnostics.png" width="220"><br><b>Diagnostics</b></td>
     <td align="center"><img src="docs/screenshots/settings.png" width="220"><br><b>Settings</b></td>
+    <td align="center"><img src="docs/screenshots/tools.png" width="220"><br><b>Tools</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/fuel.png" width="220"><br><b>Fuel log</b></td>
+    <td align="center"><img src="docs/screenshots/performance.png" width="220"><br><b>Performance</b></td>
+    <td align="center"><img src="docs/screenshots/customize.png" width="220"><br><b>Customize dashboard</b></td>
     <td></td>
   </tr>
 </table>
@@ -79,10 +96,18 @@ The layout adapts when the phone is turned sideways, perfect for a dashboard mou
 
 1. Download and install the APK from the [latest release](../../releases/latest).
 2. Pair the scanner in Android's Bluetooth settings (the Hondash shows up as **"OBD"**, PIN **1234**).
-3. Open the app, go to **Ajustes** (Settings), choose the data source and tap **Conectar** (Connect).
+3. Open the app, tap the gear icon (**Ajustes**, Settings), choose the data source and tap **Conectar** (Connect).
 4. Start the car and follow everything on the **Painel** (Dashboard). To save the drive, tap **Iniciar gravação** (Start recording) on the **Sessões** (Sessions) tab.
 
 > No car nearby? Pick the **Simulador** (Simulator) source and explore every screen.
+
+### Android Auto
+
+The app is installed outside the Play Store, so Android Auto only shows it after enabling unknown sources:
+
+1. In the phone, open the Android Auto settings and tap the version number about 10 times to unlock developer mode.
+2. In the menu (three dots), open **Developer settings** and enable **Unknown sources**.
+3. Connect the phone to the car: **Monitor Hondash** appears in the app launcher. Pick the grid values in **Ferramentas > Personalizar painel**.
 
 ## 🛠️ Building
 
@@ -110,7 +135,8 @@ To sign a release build, create `keystore.properties` in the project root (it is
 app/src/main/java/com/monitorveicular/hondash/
 ├── source/    # Hondash DLC, HonDash Wi-Fi, ELM327, simulator and DTC dictionary
 ├── data/      # telemetry repository, sessions and settings
-├── domain/    # alerts, statistics and sessions
+├── domain/    # alerts, shift light, calibration, fuel, performance, parking and sessions
+├── auto/      # Android Auto grid (Car App Library)
 ├── export/    # PDF and CSV reports
 └── ui/        # Compose screens, charts and gauges
 ```
