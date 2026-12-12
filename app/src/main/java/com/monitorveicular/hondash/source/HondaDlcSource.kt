@@ -39,6 +39,7 @@ class HondaDlcSource(
     private val io = Mutex()
     private var kind = forcedKind
     private val buf = IntArray(256)
+    private val guard = RowGuard()
 
     private fun log(s: String) = logger?.invoke(s)
 
@@ -54,15 +55,26 @@ class HondaDlcSource(
                     _state.value = ConnectionState.Connecting("Scanner ${l.name} conectado, chamando a ECU…")
                     delay(300)
                     drain()
+                    guard.reset()
                     var fails = 0
                     var initSent = false
                     var everOk = false
                     while (isActive) {
                         val cycleStart = System.currentTimeMillis()
                         val rows = HashMap<Int, IntArray>()
+                        var answered = false
                         for (addr in HondaDlcProtocol.dataRows) {
-                            readRow(addr)?.let { rows[addr] = it }
+                            var r = readRow(addr)
+                            if (r != null) answered = true
+                            if (r != null && !guard.accept(addr, r)) {
+                                // Resposta atrasada de outro pedido: espera o resto chegar, limpa e pede de novo.
+                                log("Resposta fora de ordem no endereço %02X descartada".format(addr))
+                                delay(150)
+                                r = readRow(addr)?.takeIf { guard.accept(addr, it) }
+                            }
+                            r?.let { rows[addr] = it }
                         }
+                        if (rows.isEmpty() && answered) continue
                         if (rows.isEmpty()) {
                             fails++
                             if (fails == 3 && !initSent) {
