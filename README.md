@@ -9,7 +9,7 @@ with charts, alerts and a report for every drive.
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.1.0-E84040)
+![Version](https://img.shields.io/badge/version-1.1.1-E84040)
 ![ECUs](https://img.shields.io/badge/ECU-Honda%20OBD1%20%2F%20OBD2A%2092--01-1f2937)
 
 <img src="docs/screenshots/banner.png" alt="Monitor Hondash screens" width="100%">

@@ -80,7 +80,7 @@ enum class Tab(val label: String, val icon: ImageVector, val inBar: Boolean = tr
     GRAFICOS("Gráficos", Icons.Filled.Insights),
     SESSOES("Sessões", Icons.Filled.ListAlt),
     DIAGNOSTICO("Diagnóstico", Icons.Filled.MedicalServices),
-    FERRAMENTAS("Ferramentas", Icons.Filled.Build),
+    FERRAMENTAS("Recursos", Icons.Filled.Build),
     /** Aberta pelo ícone de engrenagem no topo. */
     AJUSTES("Ajustes", Icons.Filled.Settings, inBar = false),
 }
@@ -221,7 +221,7 @@ fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = T
                 Tab.entries.filter { it.inBar }.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t, onClick = { tab = t; openSession = null; openTool = null },
-                        icon = { Icon(t.icon, t.label) }, label = { Text(t.label, fontSize = 11.sp) },
+                        icon = { Icon(t.icon, t.label) }, label = { Text(t.label, fontSize = 11.sp, maxLines = 1, softWrap = false) },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = AppColors.Red.copy(alpha = 0.25f)),
                     )
                 }
@@ -233,7 +233,7 @@ fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = T
                 Tab.entries.filter { it.inBar }.forEach { t ->
                     NavigationRailItem(
                         selected = tab == t, onClick = { tab = t; openSession = null; openTool = null },
-                        icon = { Icon(t.icon, t.label) }, label = { Text(t.label, fontSize = 10.sp) },
+                        icon = { Icon(t.icon, t.label) }, label = { Text(t.label, fontSize = 10.sp, maxLines = 1, softWrap = false) },
                         colors = NavigationRailItemDefaults.colors(indicatorColor = AppColors.Red.copy(alpha = 0.25f)),
                     )
                 }
