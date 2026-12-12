@@ -16,19 +16,34 @@ data class AlertRule(
     val onlyWhenTpsAbove: Float? = null,
     /** Só avalia com o motor girando acima disto (ex.: bateria baixa = alternador não carrega). */
     val onlyWhenRpmAbove: Float? = null,
+    /** Só dispara se a condição durar pelo menos este tempo (filtra picos de leitura). */
+    val minDurationMs: Long = 0,
+    /** Criado pelo usuário (pode ser apagado). */
+    val custom: Boolean = false,
+    /** Alarme crítico: som de alarme e vibração longa. */
+    val critical: Boolean? = null,
 ) {
     fun describe(): String {
         val op = if (above) ">" else "<"
         val cond = (onlyWhenTpsAbove?.let { " com acelerador > ${it.toInt()}%" } ?: "") +
-            (onlyWhenRpmAbove?.let { " com motor ligado" } ?: "")
+            (onlyWhenRpmAbove?.let { " com motor ligado" } ?: "") +
+            (if (minDurationMs > 0) " por ${formatAlertDuration(minDurationMs)}" else "")
         return "${channel.label} $op ${channel.format(threshold)} ${channel.unit}$cond"
     }
 
+    val isCritical: Boolean get() = critical ?: (channel in AlertEngine.criticalChannels)
+
     companion object {
+        /** Cria um alarme do usuário com id único. */
+        fun custom(channel: Channel, above: Boolean, threshold: Float, minDurationMs: Long = 0, critical: Boolean = false,
+                   onlyWhenRpmAbove: Float? = null, now: Long = System.currentTimeMillis()) =
+            AlertRule("custom_${channel.key}_$now", channel, above, threshold, minDurationMs = minDurationMs,
+                custom = true, critical = critical, onlyWhenRpmAbove = onlyWhenRpmAbove)
+
         val defaults = listOf(
             AlertRule("ect_high", Channel.ECT, above = true, threshold = 103f),
             AlertRule("rpm_high", Channel.RPM, above = true, threshold = 7800f),
-            AlertRule("bat_low_running", Channel.BAT, above = false, threshold = 12.8f, onlyWhenRpmAbove = 600f),
+            AlertRule("bat_low_running", Channel.BAT, above = false, threshold = 12.8f, onlyWhenRpmAbove = 600f, minDurationMs = 2000),
             AlertRule("bat_high", Channel.BAT, above = true, threshold = 15.2f),
             AlertRule("o2_lean_wot", Channel.O2V, above = false, threshold = 0.6f, onlyWhenTpsAbove = 80f),
             AlertRule("ltft_lean", Channel.LTFT, above = true, threshold = 15f, onlyWhenRpmAbove = 600f),
@@ -42,20 +57,26 @@ data class ActiveAlert(val id: String, val message: String, val value: Float?, v
 
 /**
  * Avalia as regras a cada amostra, com histerese (2% da escala) para não "piscar".
+ * Regras com [AlertRule.minDurationMs] só disparam se a condição se mantiver por esse tempo.
  * Também gera alerta para a luz de injeção (MIL) acesa.
  */
 class AlertEngine(rules: List<AlertRule> = AlertRule.defaults) {
     var rules: List<AlertRule> = rules
-        set(value) { field = value; active.keys.retainAll(value.map { it.id }.toSet() + MIL_ID) }
+        set(value) {
+            field = value
+            val ids = value.map { it.id }.toSet()
+            active.keys.retainAll(ids + MIL_ID); pendingSince.keys.retainAll(ids)
+        }
 
     private val active = LinkedHashMap<String, ActiveAlert>()
+    private val pendingSince = HashMap<String, Long>()
     var triggeredCount = 0; private set
 
     /** Retorna os alertas ativos e a lista de alertas que acabaram de disparar. */
     fun evaluate(s: TelemetrySample): Pair<List<ActiveAlert>, List<ActiveAlert>> {
         val fresh = ArrayList<ActiveAlert>()
         for (r in rules) {
-            if (!r.enabled) { active.remove(r.id); continue }
+            if (!r.enabled) { active.remove(r.id); pendingSince.remove(r.id); continue }
             val v = s[r.channel] ?: continue
             val tps = s[Channel.TPS]
             val rpm = s[Channel.RPM]
@@ -66,8 +87,14 @@ class AlertEngine(rules: List<AlertRule> = AlertRule.defaults) {
             val triggered = conditionOk && if (r.above) v > r.threshold else v < r.threshold
             val cleared = !conditionOk || if (r.above) v < r.threshold - hyst else v > r.threshold + hyst
             if (!isActive && triggered) {
-                val a = ActiveAlert(r.id, r.describe(), v, s.timestampMs, critical = r.channel in criticalChannels)
-                active[r.id] = a; fresh += a; triggeredCount++
+                val since = pendingSince.getOrPut(r.id) { s.timestampMs }
+                if (s.timestampMs - since >= r.minDurationMs) {
+                    pendingSince.remove(r.id)
+                    val a = ActiveAlert(r.id, r.describe(), v, since, critical = r.isCritical)
+                    active[r.id] = a; fresh += a; triggeredCount++
+                }
+            } else if (!isActive) {
+                pendingSince.remove(r.id)
             } else if (isActive && cleared) {
                 active.remove(r.id)
             } else if (isActive) {
@@ -83,16 +110,25 @@ class AlertEngine(rules: List<AlertRule> = AlertRule.defaults) {
         return active.values.toList() to fresh
     }
 
-    fun reset() { active.clear(); triggeredCount = 0 }
+    fun reset() { active.clear(); pendingSince.clear(); triggeredCount = 0 }
 
     companion object {
         const val MIL_ID = "mil"
-        private val criticalChannels = setOf(Channel.ECT, Channel.RPM, Channel.AFR, Channel.O2V)
+        val criticalChannels = setOf(Channel.ECT, Channel.RPM, Channel.AFR, Channel.O2V)
 
-        /** Mantém os ajustes do usuário nas regras que continuam existindo e acrescenta as novas. */
-        fun mergeWithDefaults(saved: List<AlertRule>): List<AlertRule> {
+        /**
+         * Mantém os ajustes do usuário nas regras padrão que continuam existindo, acrescenta as novas
+         * e preserva os alarmes criados pelo usuário.
+         */
+        fun mergeWithDefaults(saved: List<AlertRule>, keepDurations: Boolean = true): List<AlertRule> {
             val byId = saved.associateBy { it.id }
-            return AlertRule.defaults.map { d -> byId[d.id]?.let { d.copy(threshold = it.threshold, enabled = it.enabled) } ?: d }
+            val defaults = AlertRule.defaults.map { d ->
+                byId[d.id]?.let {
+                    d.copy(threshold = it.threshold, enabled = it.enabled, critical = it.critical,
+                        minDurationMs = if (keepDurations) it.minDurationMs else d.minDurationMs)
+                } ?: d
+            }
+            return defaults + saved.filter { it.custom }
         }
     }
 }

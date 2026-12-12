@@ -29,10 +29,18 @@ import kotlinx.coroutines.launch
 class AlertNotifier(private val context: Context, private val repo: TelemetryRepository, private val settings: SettingsStore) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val tone by lazy { runCatching { ToneGenerator(AudioManager.STREAM_ALARM, 100) }.getOrNull() }
+    /** Bipe da troca de marcha no canal de mídia, para sair no som do carro. */
+    private val shiftTone by lazy { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 100) }.getOrNull() }
 
     fun start() {
         createChannels(context)
         scope.launch { repo.alertEvents.collect { fire(it) } }
+        scope.launch {
+            repo.shiftEvents.collect {
+                val s = settings.settings.value
+                if (s.shiftLightEnabled && s.shiftLightSound) shiftTone?.startTone(ToneGenerator.TONE_PROP_BEEP2, 180)
+            }
+        }
     }
 
     @Suppress("DEPRECATION")

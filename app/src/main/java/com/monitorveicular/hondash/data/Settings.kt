@@ -30,7 +30,14 @@ data class AppSettings(
     val backgroundMode: Boolean = true,
     val chartWindowSec: Int = 60,
     val shiftLightRpm: Float = 7200f,
+    val shiftLightEnabled: Boolean = true,
+    /** Faixa (rpm) antes do ponto de troca em que as luzes vão acendendo. */
+    val shiftLightRangeRpm: Float = 1500f,
+    val shiftLightSound: Boolean = true,
+    val shiftLightFlash: Boolean = true,
     val alertRules: List<AlertRule> = AlertRule.defaults,
+    /** Versão do formato salvo, para migrações. */
+    val schema: Int = 0,
 )
 
 /** Persiste as configurações em SharedPreferences como JSON. */
@@ -43,11 +50,19 @@ class SettingsStore(context: Context?, initial: AppSettings? = null) {
 
     private fun load(): AppSettings = (prefs?.getString("json", null)
         ?.let { runCatching { json.decodeFromString<AppSettings>(it) }.getOrNull() } ?: AppSettings())
-        .let { it.copy(source = SourceType.HONDASH_BT, alertRules = com.monitorveicular.hondash.domain.AlertEngine.mergeWithDefaults(it.alertRules)) }
+        .let {
+            it.copy(source = SourceType.HONDASH_BT, schema = SCHEMA,
+                alertRules = com.monitorveicular.hondash.domain.AlertEngine.mergeWithDefaults(it.alertRules, keepDurations = it.schema >= 2))
+        }
 
     fun update(transform: (AppSettings) -> AppSettings) {
         val next = transform(_settings.value)
         _settings.value = next
         prefs?.edit()?.putString("json", json.encodeToString(next))?.apply()
+    }
+
+    companion object {
+        /** 2 = alarmes com duração mínima (1.1.0). */
+        const val SCHEMA = 2
     }
 }

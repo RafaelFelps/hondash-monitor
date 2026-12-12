@@ -80,6 +80,11 @@ class TelemetryRepository(
     private val _alertEvents = MutableSharedFlow<ActiveAlert>(extraBufferCapacity = 8)
     val alertEvents: SharedFlow<ActiveAlert> = _alertEvents
 
+    private val shiftEngine = com.monitorveicular.hondash.domain.ShiftLightEngine(settingsStore.settings.value.shiftLightRpm)
+    private val _shiftEvents = MutableSharedFlow<Float>(extraBufferCapacity = 4)
+    /** Emite a rotação no momento em que é hora de trocar de marcha (Shift-Light). */
+    val shiftEvents: SharedFlow<Float> = _shiftEvents
+
     private val _recording = MutableStateFlow<RecordingState?>(null)
     val recording: StateFlow<RecordingState?> = _recording
     private var writer: BufferedWriter? = null
@@ -148,6 +153,11 @@ class TelemetryRepository(
         val (active, fresh) = alertEngine.evaluate(s)
         _alerts.value = active
         fresh.forEach { _alertEvents.tryEmit(it) }
+        val st = settingsStore.settings.value
+        if (st.shiftLightEnabled) {
+            shiftEngine.shiftAt = st.shiftLightRpm
+            if (shiftEngine.update(s[Channel.RPM])) _shiftEvents.tryEmit(s[Channel.RPM] ?: 0f)
+        }
         writer?.let { w ->
             val rec = _recording.value ?: return@let
             runCatching { SessionCsv.write(w, s, rec.startMs) }
