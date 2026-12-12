@@ -10,6 +10,7 @@ class App : Application() {
     lateinit var settings: SettingsStore; private set
     lateinit var repo: TelemetryRepository; private set
     lateinit var tools: com.monitorveicular.hondash.data.ToolsData; private set
+    lateinit var parking: ParkingTracker; private set
 
     override fun onCreate() {
         super.onCreate()
@@ -23,5 +24,6 @@ class App : Application() {
         repo = TelemetryRepository(this, settings, SessionStore(sessionsDir),
             com.monitorveicular.hondash.data.DtcHistoryStore(File(filesDir, "dtc_history.json")))
         AlertNotifier(this, repo, settings).start()
+        parking = ParkingTracker(this, repo, settings, tools.parking).also { it.start() }
     }
 }

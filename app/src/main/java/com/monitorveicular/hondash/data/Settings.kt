@@ -44,6 +44,8 @@ data class AppSettings(
     val dtcNotify: Boolean = true,
     /** Ajustes finos dos sensores (ganho e deslocamento). */
     val calibrations: List<com.monitorveicular.hondash.domain.ChannelCalibration> = emptyList(),
+    /** Salva o local do carro sozinho quando ele é desligado. */
+    val parkingAuto: Boolean = true,
     /** Versão do formato salvo, para migrações. */
     val schema: Int = 0,
 )
