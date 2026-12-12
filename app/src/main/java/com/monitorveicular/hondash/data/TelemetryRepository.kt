@@ -52,6 +52,7 @@ class TelemetryRepository(
     private val context: Context,
     private val settingsStore: SettingsStore,
     val sessions: SessionStore,
+    val dtcHistory: DtcHistoryStore = DtcHistoryStore(null),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val inbox = KChannel<TelemetrySample>(256, BufferOverflow.DROP_OLDEST)
@@ -92,6 +93,20 @@ class TelemetryRepository(
     private var recAlertsAtStart = 0
     private var recSourceLabel = ""
 
+    private val throttle = com.monitorveicular.hondash.domain.SampleThrottle()
+    private val rateMeter = com.monitorveicular.hondash.domain.RateMeter()
+    private val _sampleRate = MutableStateFlow(0f)
+    /** Amostras por segundo realmente recebidas. */
+    val sampleRate: StateFlow<Float> = _sampleRate
+
+    private val _dtcEvents = MutableSharedFlow<List<com.monitorveicular.hondash.domain.DtcRecord>>(extraBufferCapacity = 4)
+    /** Códigos de falha que acabaram de aparecer (para notificar). */
+    val dtcEvents: SharedFlow<List<com.monitorveicular.hondash.domain.DtcRecord>> = _dtcEvents
+    private val _lastAutoDtcRead = MutableStateFlow<Long?>(null)
+    val lastAutoDtcRead: StateFlow<Long?> = _lastAutoDtcRead
+    private var dtcJob: kotlinx.coroutines.Job? = null
+    private var prevMil = false
+
     private val _lastDtcs = MutableStateFlow<List<Dtc>?>(null)
     val lastDtcs: StateFlow<List<Dtc>?> = _lastDtcs
     internal fun setDtcsForPreview(list: List<Dtc>) { _lastDtcs.value = list }
@@ -112,14 +127,23 @@ class TelemetryRepository(
     val supportsDtc: Boolean get() = previewSupportsDtc || source?.supportsDtc == true
 
     init {
-        scope.launch { for (s in inbox) process(s) }
+        scope.launch {
+            for (s in inbox) {
+                throttle.intervalMs = settingsStore.settings.value.pollRate.intervalMs
+                if (throttle.accept(s.timestampMs)) process(s)
+            }
+        }
         _sourceFlow.flatMapLatest { it?.state ?: flowOf(ConnectionState.Disconnected) }
             .onEach { st ->
                 _connection.value = st
                 if (st is ConnectionState.Connected) {
+                    startDtcManager()
                     stopRecJob?.cancel(); stopRecJob = null
                     if (settingsStore.settings.value.autoRecord && _recording.value == null) startRecording()
-                } else if (_recording.value != null && stopRecJob == null) {
+                } else {
+                    dtcJob?.cancel(); dtcJob = null
+                }
+                if (st !is ConnectionState.Connected && _recording.value != null && stopRecJob == null) {
                     // Ignição desligada ou fora de alcance: salva a sessão se não voltar em 20 s.
                     stopRecJob = scope.launch {
                         kotlinx.coroutines.delay(20_000)
@@ -146,6 +170,12 @@ class TelemetryRepository(
     /** Também usado pelos testes de captura de tela para injetar dados. */
     internal fun process(s: TelemetrySample) {
         _latest.value = s
+        _sampleRate.value = rateMeter.add(s.timestampMs)
+        val mil = s.has(com.monitorveicular.hondash.model.Flag.MIL)
+        if (mil && !prevMil && settingsStore.settings.value.dtcAutoRead && supportsDtc) {
+            scope.launch { log("Luz de injeção acendeu: lendo os códigos"); autoReadDtcs() }
+        }
+        prevMil = mil
         synchronized(history) { history.add(s) }
         _historyTick.value = s.timestampMs
         liveAcc.add(s)
@@ -183,16 +213,17 @@ class TelemetryRepository(
                         log("Scanner encontrado entre os pareados: ${d.address}")
                     }
                 }
-                HondaDlcSource(adapter, address, st.ecuKind)
+                HondaDlcSource(adapter, address, st.ecuKind, st.pollRate.intervalMs)
             }
-            SourceType.SIMULATOR -> SimulatorSource()
+            SourceType.SIMULATOR -> SimulatorSource(maxOf(100L, st.pollRate.intervalMs))
             SourceType.HONDASH -> HondashSource(st.hondashHost.trim(), st.hondashPort)
             SourceType.ELM327 -> {
                 val bt = context.getSystemService(BluetoothManager::class.java)?.adapter
-                Elm327Source(bt, st.elmAddress)
+                Elm327Source(bt, st.elmAddress, st.pollRate.intervalMs)
             }
         }
         recSourceLabel = st.source.label
+        throttle.reset(); rateMeter.reset(); _sampleRate.value = 0f; prevMil = false
         liveAcc.reset(); alertEngine.reset(); synchronized(history) { history.clear() }
         _lastDtcs.value = null
         _commLog.value = emptyList()
@@ -204,6 +235,7 @@ class TelemetryRepository(
     }
 
     fun disconnect() {
+        dtcJob?.cancel(); dtcJob = null
         if (_recording.value != null) stopRecording()
         source?.stop()
         source = null
@@ -248,14 +280,39 @@ class TelemetryRepository(
         runCatching {
             val src = source ?: error("Conecte-se a uma fonte primeiro")
             if (!src.supportsDtc) error("Esta fonte não lê códigos de falha. Use o ELM327 ou o simulador.")
-            src.readDtcs().also { _lastDtcs.value = it }
+            src.readDtcs().also { list ->
+                _lastDtcs.value = list
+                val appeared = dtcHistory.record(list)
+                if (appeared.isNotEmpty()) {
+                    log("Código(s) novo(s): " + appeared.joinToString { it.code })
+                    if (settingsStore.settings.value.dtcNotify) _dtcEvents.tryEmit(appeared)
+                }
+            }
         }
+    }
+
+    /** Gerenciador automático de DTC: lê logo após conectar e depois a cada N minutos. */
+    private fun startDtcManager() {
+        if (dtcJob != null || !settingsStore.settings.value.dtcAutoRead) return
+        dtcJob = scope.launch {
+            kotlinx.coroutines.delay(5000)
+            while (true) {
+                if (!settingsStore.settings.value.dtcAutoRead) break
+                if (supportsDtc) autoReadDtcs()
+                kotlinx.coroutines.delay(settingsStore.settings.value.dtcAutoIntervalMin.coerceAtLeast(1) * 60_000L)
+            }
+        }
+    }
+
+    private suspend fun autoReadDtcs() {
+        readDtcs().onSuccess { _lastAutoDtcRead.value = System.currentTimeMillis() }
+            .onFailure { log("Leitura automática de códigos falhou: ${it.message}") }
     }
 
     suspend fun clearDtcs(): Result<Boolean> = withContext(Dispatchers.IO) {
         runCatching {
             val src = source ?: error("Conecte-se a uma fonte primeiro")
-            src.clearDtcs().also { if (it) _lastDtcs.value = emptyList() }
+            src.clearDtcs().also { if (it) { _lastDtcs.value = emptyList(); dtcHistory.markCleared() } }
         }
     }
 }

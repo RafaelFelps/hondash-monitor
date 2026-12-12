@@ -18,7 +18,8 @@ class App : Application() {
         File(filesDir, "sessions").listFiles()?.forEach { f ->
             runCatching { f.copyTo(File(sessionsDir.apply { mkdirs() }, f.name), overwrite = false); f.delete() }
         }
-        repo = TelemetryRepository(this, settings, SessionStore(sessionsDir))
+        repo = TelemetryRepository(this, settings, SessionStore(sessionsDir),
+            com.monitorveicular.hondash.data.DtcHistoryStore(File(filesDir, "dtc_history.json")))
         AlertNotifier(this, repo, settings).start()
     }
 }

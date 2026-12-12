@@ -26,6 +26,8 @@ class HondaDlcSource(
     private val adapter: BluetoothAdapter?,
     private val address: String,
     private val forcedKind: EcuKind = EcuKind.UNKNOWN,
+    /** Intervalo mínimo entre leituras completas (0 = o mais rápido possível). */
+    private val intervalMs: Long = 0,
 ) : TelemetrySource {
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
     override val state: StateFlow<ConnectionState> = _state
@@ -56,6 +58,7 @@ class HondaDlcSource(
                     var initSent = false
                     var everOk = false
                     while (isActive) {
+                        val cycleStart = System.currentTimeMillis()
                         val rows = HashMap<Int, IntArray>()
                         for (addr in HondaDlcProtocol.dataRows) {
                             readRow(addr)?.let { rows[addr] = it }
@@ -85,6 +88,8 @@ class HondaDlcSource(
                         val detail = "Hondash ${l.name} • ECU $kindLabel"
                         if (st !is ConnectionState.Connected || st.detail != detail) _state.value = ConnectionState.Connected(detail)
                         onSample(TelemetrySample(System.currentTimeMillis(), d.values, d.flags, rows))
+                        val wait = intervalMs - (System.currentTimeMillis() - cycleStart)
+                        if (wait > 0) delay(wait)
                     }
                 } catch (e: SecurityException) {
                     _state.value = ConnectionState.Error("Permita o acesso a \"Dispositivos próximos\" para usar o Bluetooth")

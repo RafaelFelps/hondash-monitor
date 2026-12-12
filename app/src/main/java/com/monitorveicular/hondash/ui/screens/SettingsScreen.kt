@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.monitorveicular.hondash.data.AppSettings
 import com.monitorveicular.hondash.data.SettingsStore
 import com.monitorveicular.hondash.ui.theme.AppColors
@@ -92,6 +93,7 @@ fun SettingsScreen(settings: AppSettings, store: SettingsStore, repo: com.monito
                 ToggleRow("Gravar automaticamente ao ligar o carro", settings.autoRecord) { v -> store.update { it.copy(autoRecord = v) } }
             }
         }
+        item { PollRateSection(settings, store, repo) }
         item {
             Section("Unidades") {
                 ToggleRow("Temperatura em °F", settings.units.fahrenheit) { v -> store.update { it.copy(units = it.units.copy(fahrenheit = v)) } }
@@ -150,4 +152,25 @@ private fun BtDevicePicker(selected: String, hint: String, onPick: (String, Stri
         }
     }
     if (selected.isBlank() && bonded.isNotEmpty()) Text("Se não escolher, o app usa o dispositivo \"OBD\" automaticamente.", color = AppColors.Muted, fontSize = 12.sp)
+}
+
+@Composable
+private fun PollRateSection(settings: AppSettings, store: SettingsStore, repo: com.monitorveicular.hondash.data.TelemetryRepository?) {
+    Section("Frequência de leitura") {
+        Text("Com que velocidade o app pede os dados à ECU. Menos leituras por segundo deixam a conexão mais estável e gravações menores.",
+            color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.monitorveicular.hondash.domain.PollRate.entries.forEach { r ->
+                androidx.compose.material3.FilterChip(settings.pollRate == r, { store.update { it.copy(pollRate = r) } },
+                    { Text(r.label, fontSize = 12.sp) })
+            }
+        }
+        if (repo != null) {
+            val rate by repo.sampleRate.collectAsStateWithLifecycle()
+            Text(if (rate > 0f) "Taxa real agora: %.1f leituras/s".format(rate) else "Conecte para ver a taxa real.",
+                color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+        Text("A mudança vale na próxima conexão com o scanner.", color = AppColors.Muted, fontSize = 11.sp)
+    }
 }

@@ -35,6 +35,11 @@ class AlertNotifier(private val context: Context, private val repo: TelemetryRep
     fun start() {
         createChannels(context)
         scope.launch { repo.alertEvents.collect { fire(it) } }
+        scope.launch { repo.dtcEvents.collect { list ->
+            val text = list.joinToString("\n") { "${it.code}: ${it.description}" }
+            fire(ActiveAlert("dtc_" + list.joinToString("_") { it.code }, "Novo código de falha na ECU\n$text", null, System.currentTimeMillis(),
+                critical = list.any { !it.pending }))
+        } }
         scope.launch {
             repo.shiftEvents.collect {
                 val s = settings.settings.value
