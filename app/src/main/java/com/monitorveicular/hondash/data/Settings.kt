@@ -42,6 +42,8 @@ data class AppSettings(
     val dtcAutoRead: Boolean = true,
     val dtcAutoIntervalMin: Int = 10,
     val dtcNotify: Boolean = true,
+    /** Ajustes finos dos sensores (ganho e deslocamento). */
+    val calibrations: List<com.monitorveicular.hondash.domain.ChannelCalibration> = emptyList(),
     /** Versão do formato salvo, para migrações. */
     val schema: Int = 0,
 )

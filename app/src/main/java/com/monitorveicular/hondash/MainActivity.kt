@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.ListAlt
@@ -74,12 +75,14 @@ import com.monitorveicular.hondash.ui.screens.SettingsScreen
 import com.monitorveicular.hondash.ui.theme.AppColors
 import com.monitorveicular.hondash.ui.theme.AppTheme
 
-enum class Tab(val label: String, val icon: ImageVector) {
+enum class Tab(val label: String, val icon: ImageVector, val inBar: Boolean = true) {
     PAINEL("Painel", Icons.Filled.Speed),
     GRAFICOS("Gráficos", Icons.Filled.Insights),
     SESSOES("Sessões", Icons.Filled.ListAlt),
     DIAGNOSTICO("Diagnóstico", Icons.Filled.MedicalServices),
-    AJUSTES("Ajustes", Icons.Filled.Settings),
+    FERRAMENTAS("Ferramentas", Icons.Filled.Build),
+    /** Aberta pelo ícone de engrenagem no topo. */
+    AJUSTES("Ajustes", Icons.Filled.Settings, inBar = false),
 }
 
 class MainActivity : ComponentActivity() {
@@ -119,12 +122,14 @@ fun missingPermissions(context: Context): Array<String> = buildList {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = Tab.PAINEL, initialSession: String? = null) {
+fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = Tab.PAINEL, initialSession: String? = null,
+            initialTool: com.monitorveicular.hondash.ui.screens.tools.Tool? = null) {
     val settings by store.settings.collectAsStateWithLifecycle()
     val conn by repo.connection.collectAsStateWithLifecycle()
     val rec by repo.recording.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var openSession by rememberSaveable { mutableStateOf(initialSession) }
+    var openTool by rememberSaveable { mutableStateOf(initialTool) }
     val context = LocalContext.current
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -145,6 +150,7 @@ fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = T
         if (settings.backgroundMode && !repo.isActive) connectWithPermission()
     }
     BackHandler(enabled = openSession != null) { openSession = null }
+    BackHandler(enabled = openTool != null) { openTool = null }
 
     val content: @Composable () -> Unit = {
         when (tab) {
@@ -153,6 +159,11 @@ fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = T
             Tab.SESSOES -> openSession?.let { id -> SessionDetailScreen(repo, settings, id) { openSession = null } }
                 ?: SessionsScreen(repo, settings) { openSession = it }
             Tab.DIAGNOSTICO -> DiagnosticsScreen(repo, settings, store)
+            Tab.FERRAMENTAS -> when (openTool) {
+                null -> com.monitorveicular.hondash.ui.screens.tools.ToolsScreen { openTool = it }
+                com.monitorveicular.hondash.ui.screens.tools.Tool.CALIBRACAO ->
+                    com.monitorveicular.hondash.ui.screens.tools.CalibrationScreen(repo, settings, store) { openTool = null }
+            }
             Tab.AJUSTES -> SettingsScreen(settings, store, repo)
         }
     }
@@ -185,15 +196,18 @@ fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = T
                     if (rec != null) IconButton(onClick = { tab = Tab.SESSOES; openSession = null }) {
                         Icon(Icons.Filled.FiberManualRecord, "Gravando", tint = AppColors.Red)
                     }
+                    IconButton(onClick = { tab = Tab.AJUSTES; openSession = null; openTool = null }) {
+                        Icon(Icons.Filled.Settings, "Ajustes", tint = if (tab == Tab.AJUSTES) AppColors.Red else AppColors.Muted)
+                    }
                     connectButton()
                 },
             )
         },
         bottomBar = {
             if (!landscape) NavigationBar(containerColor = AppColors.Surface) {
-                Tab.entries.forEach { t ->
+                Tab.entries.filter { it.inBar }.forEach { t ->
                     NavigationBarItem(
-                        selected = tab == t, onClick = { tab = t; openSession = null },
+                        selected = tab == t, onClick = { tab = t; openSession = null; openTool = null },
                         icon = { Icon(t.icon, t.label) }, label = { Text(t.label, fontSize = 11.sp) },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = AppColors.Red.copy(alpha = 0.25f)),
                     )
@@ -203,9 +217,9 @@ fun AppRoot(repo: TelemetryRepository, store: SettingsStore, initialTab: Tab = T
     ) { pad ->
         Row(Modifier.padding(pad).fillMaxSize()) {
             if (landscape) NavigationRail(containerColor = AppColors.Surface) {
-                Tab.entries.forEach { t ->
+                Tab.entries.filter { it.inBar }.forEach { t ->
                     NavigationRailItem(
-                        selected = tab == t, onClick = { tab = t; openSession = null },
+                        selected = tab == t, onClick = { tab = t; openSession = null; openTool = null },
                         icon = { Icon(t.icon, t.label) }, label = { Text(t.label, fontSize = 10.sp) },
                         colors = NavigationRailItemDefaults.colors(indicatorColor = AppColors.Red.copy(alpha = 0.25f)),
                     )
