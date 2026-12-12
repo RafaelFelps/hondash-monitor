@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🏁 Monitor Hondash
+# Monitor Hondash
 
 **Real-time telemetry from your Honda's ECU, right on your phone.**
 
@@ -14,7 +14,7 @@ with charts, alerts and a report for every drive.
 
 <img src="docs/screenshots/banner.png" alt="Monitor Hondash screens" width="100%">
 
-[**⬇️ Download the APK**](../../releases/latest) · [Features](#-features) · [Screenshots](#-screenshots) · [Building](#%EF%B8%8F-building)
+[**Download the APK**](../../releases/latest) · [Features](#features) · [Screenshots](#screenshots) · [Building](#building)
 
 </div>
 
@@ -22,19 +22,19 @@ with charts, alerts and a report for every drive.
 
 ---
 
-## ✨ Features
+## Features
 
 | | |
 |---|---|
-| 🎛️ **Live dashboard** | Speedometer and tachometer with a shift light, VTEC, check engine (MIL), brake and A/C indicators, plus cards for coolant and intake air temperature, throttle, manifold pressure, air-fuel ratio (AFR), O2 sensor, battery voltage and ignition advance. |
-| 📈 **Real-time charts** | Pick the channels and the time window (30 s, 1 min, 2 min…) and follow each sensor's curve with its min and max. |
-| 🔬 **Automatic analysis** | Fuel trims (short and long term), O2 sensor switching, an RPM × MAP load map and other readings that help you understand engine health. |
-| 🎥 **Session recording** | Record every drive and see duration, distance, top speed, max RPM, 0–100 km/h time and time spent in VTEC. It can start recording on its own when the car starts. |
-| 🚨 **Smart alerts** | Sound, vibration and notifications for overheating, over-revving, lean mixture, low battery and the check engine light. Each alert is saved in the session with its time, worst value and duration. |
-| 🩺 **Diagnostics** | Read and clear diagnostic trouble codes (DTCs) with descriptions, see live min/max for every channel and inspect the raw communication log with the scanner. |
-| 📄 **PDF and CSV reports** | Export a clean PDF report or the raw data as CSV and share it over WhatsApp, email or Drive. |
-| 🔋 **Background monitoring** | Connects automatically when you start the car and keeps monitoring with the app closed. |
-| ⚙️ **Customizable** | Units (°C/°F, km/h/mph), shift light RPM, alert thresholds and ECU type. |
+| **Live dashboard** | Speedometer and tachometer with a shift light, VTEC, check engine (MIL), brake and A/C indicators, plus cards for coolant and intake air temperature, throttle, manifold pressure, air-fuel ratio (AFR), O2 sensor, battery voltage and ignition advance. |
+| **Real-time charts** | Pick the channels and the time window (30 s, 1 min, 2 min…) and follow each sensor's curve with its min and max. |
+| **Automatic analysis** | Fuel trims (short and long term), O2 sensor switching, an RPM × MAP load map and other readings that help you understand engine health. |
+| **Session recording** | Record every drive and see duration, distance, top speed, max RPM, 0–100 km/h time and time spent in VTEC. It can start recording on its own when the car starts. |
+| **Smart alerts** | Sound, vibration and notifications for overheating, over-revving, lean mixture, low battery and the check engine light. Each alert is saved in the session with its time, worst value and duration. |
+| **Diagnostics** | Read and clear diagnostic trouble codes (DTCs) with descriptions, see live min/max for every channel and inspect the raw communication log with the scanner. |
+| **PDF and CSV reports** | Export a clean PDF report or the raw data as CSV and share it over WhatsApp, email or Drive. |
+| **Background monitoring** | Connects automatically when you start the car and keeps monitoring with the app closed. |
+| **Customizable** | Units (°C/°F, km/h/mph), shift light RPM, alert thresholds and ECU type. |
 | **Parameter alarms** | Create your own alarms on any channel (above/below a limit), with a minimum duration to filter spikes and a critical or warning level. |
 | **Shift light** | Progressive LED bar, beep through the car audio and a flashing screen border at the shift point. |
 | **Automatic DTC manager** | Reads trouble codes on connect, every few minutes and when the check engine light turns on, keeps a history and notifies new codes. |
@@ -47,7 +47,7 @@ with charts, alerts and a report for every drive.
 | **Backup** | Export and import settings, logs and recorded sessions in a single .zip file. |
 | **Android Auto** | Simple grid with up to 6 values on the car's display. |
 
-## 🔌 Data sources
+## Data sources
 
 | Source | Connection | What it provides |
 |---|---|---|
@@ -56,7 +56,7 @@ with charts, alerts and a report for every drive.
 | **OBD-II ELM327** | Bluetooth (SPP) | Mode 01 PIDs, reading (03/07) and clearing (04) trouble codes on OBD-II cars. |
 | **Simulator** | None | Realistic data generated on the phone, so you can try the app without a car. |
 
-## 📱 Screenshots
+## Screenshots
 
 <table>
   <tr>
@@ -92,7 +92,7 @@ The layout adapts when the phone is turned sideways, perfect for a dashboard mou
   <img src="docs/screenshots/diagnostics-landscape.png" width="49%">
 </p>
 
-## 🚗 Getting started
+## Getting started
 
 1. Download and install the APK from the [latest release](../../releases/latest).
 2. Pair the scanner in Android's Bluetooth settings (the Hondash shows up as **"OBD"**, PIN **1234**).
@@ -109,7 +109,7 @@ The app is installed outside the Play Store, so Android Auto only shows it after
 2. In the menu (three dots), open **Developer settings** and enable **Unknown sources**.
 3. Connect the phone to the car: **Monitor Hondash** appears in the app launcher. Pick the grid values in **Ferramentas > Personalizar painel**.
 
-## 🛠️ Building
+## Building
 
 Requires JDK 17+ and the Android SDK (platform 35, build-tools 35).
 
@@ -122,7 +122,7 @@ Requires JDK 17+ and the Android SDK (platform 35, build-tools 35).
 
 To sign a release build, create `keystore.properties` in the project root (it is git-ignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
-## 🧱 Tech stack
+## Tech stack
 
 - **Kotlin** and **Jetpack Compose** with Material 3 and a dark theme
 - Charts and gauges drawn on Canvas, with no charting library
