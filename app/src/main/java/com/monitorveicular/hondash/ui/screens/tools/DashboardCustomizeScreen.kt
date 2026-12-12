@@ -87,6 +87,21 @@ fun DashboardCustomizeScreen(settings: AppSettings, store: SettingsStore, onBack
                 }
             }
             item {
+                Section("Android Auto") {
+                    Text("Valores da grade na tela do carro (até ${com.monitorveicular.hondash.auto.AutoGrid.MAX_CELLS}, na ordem em que você marcar). " +
+                        "Um alarme ativo ocupa a primeira posição.", color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    DashboardLayout.selectable.forEach { c ->
+                        val on = c in settings.autoTiles
+                        val full = settings.autoTiles.size >= com.monitorveicular.hondash.auto.AutoGrid.MAX_CELLS
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(on, { store.update { s -> s.copy(autoTiles = if (on) s.autoTiles - c else s.autoTiles + c) } }, enabled = on || !full)
+                            Text(c.label, color = if (on) AppColors.Text else AppColors.Muted, modifier = Modifier.weight(1f))
+                            if (on) Text("${settings.autoTiles.indexOf(c) + 1}", color = AppColors.Muted)
+                        }
+                    }
+                }
+            }
+            item {
                 OutlinedButton(onClick = { set { DashboardLayout() } }) { Text("Restaurar painel padrão") }
             }
         }
