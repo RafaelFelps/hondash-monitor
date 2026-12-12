@@ -73,6 +73,18 @@ class SettingsStore(context: Context?, initial: AppSettings? = null) {
         prefs?.edit()?.putString("json", json.encodeToString(next))?.apply()
     }
 
+    fun exportJson(): String = json.encodeToString(_settings.value)
+
+    /** Substitui as configurações pelas de um backup. Retorna false se o texto não for válido. */
+    fun importJson(text: String): Boolean {
+        val imported = runCatching { json.decodeFromString<AppSettings>(text) }.getOrNull() ?: return false
+        update {
+            imported.copy(source = SourceType.HONDASH_BT, schema = SCHEMA,
+                alertRules = com.monitorveicular.hondash.domain.AlertEngine.mergeWithDefaults(imported.alertRules, keepDurations = imported.schema >= 2))
+        }
+        return true
+    }
+
     companion object {
         /** 2 = alarmes com duração mínima (1.1.0). */
         const val SCHEMA = 2

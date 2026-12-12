@@ -35,6 +35,11 @@ class DtcHistoryStore(private val file: File?) {
     @Synchronized
     fun replace(list: List<DtcRecord>) = save(list)
 
+    /** Relê o arquivo (depois de restaurar um backup). */
+    fun reload() { _history.value = load() }
+
+    val path: File? get() = file
+
     private fun save(list: List<DtcRecord>) {
         _history.value = list
         file?.let { f -> runCatching { f.parentFile?.mkdirs(); f.writeText(json.encodeToString(list)) } }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.LocalGasStation
@@ -43,6 +44,7 @@ enum class Tool(val label: String, val description: String, val icon: ImageVecto
     MEDICOES("Medições", "0-100, retomadas, 402 m, frenagem e medidor de trajeto", Icons.Filled.Timer),
     PAINEL("Personalizar painel", "Mostrador, valores, ordem, colunas e tamanho dos blocos", Icons.Filled.Dashboard),
     CALIBRACAO("Calibração", "Ajuste fino de velocidade, temperatura, bateria e outros sensores", Icons.Filled.Tune),
+    BACKUP("Backup e dados", "Exportar e importar configurações, registros e gravações", Icons.Filled.Backup),
 }
 
 @Composable

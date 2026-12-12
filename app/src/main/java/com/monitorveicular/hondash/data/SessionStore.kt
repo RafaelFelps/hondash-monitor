@@ -18,6 +18,8 @@ class SessionStore(private val dir: File) {
 
     init { dir.mkdirs(); refresh() }
 
+    val directory: File get() = dir
+
     fun refresh() {
         _sessions.value = dir.listFiles { f -> f.extension == "json" }.orEmpty()
             .mapNotNull { runCatching { json.decodeFromString<SessionSummary>(it.readText()) }.getOrNull() }
