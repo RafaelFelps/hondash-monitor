@@ -41,6 +41,18 @@ import com.monitorveicular.hondash.ui.theme.Mono
 @Composable
 fun DashboardScreen(repo: TelemetryRepository, settings: AppSettings) {
     val sample by repo.latest.collectAsStateWithLifecycle()
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        DashboardContent(repo, settings)
+        val rpm = sample?.get(Channel.RPM)
+        com.monitorveicular.hondash.ui.components.ShiftFlashOverlay(
+            settings.shiftLightEnabled && settings.shiftLightFlash && rpm != null && rpm >= settings.shiftLightRpm,
+            Modifier.matchParentSize())
+    }
+}
+
+@Composable
+private fun DashboardContent(repo: TelemetryRepository, settings: AppSettings) {
+    val sample by repo.latest.collectAsStateWithLifecycle()
     val alerts by repo.alerts.collectAsStateWithLifecycle()
     val units = settings.units
     val alertChannels = alerts.mapNotNull { a -> settings.alertRules.find { it.id == a.id }?.channel }.toSet()
@@ -98,7 +110,7 @@ fun DashboardScreen(repo: TelemetryRepository, settings: AppSettings) {
     if (landscape) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(0.42f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                ShiftLight(sample?.get(Channel.RPM), settings.shiftLightRpm)
+                if (settings.shiftLightEnabled) ShiftLight(sample?.get(Channel.RPM), settings.shiftLightRpm, range = settings.shiftLightRangeRpm)
                 gauge(Modifier.weight(1f).fillMaxWidth())
                 flags()
             }
@@ -112,7 +124,7 @@ fun DashboardScreen(repo: TelemetryRepository, settings: AppSettings) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
         alertBanner()
-        ShiftLight(sample?.get(Channel.RPM), settings.shiftLightRpm)
+        if (settings.shiftLightEnabled) ShiftLight(sample?.get(Channel.RPM), settings.shiftLightRpm, range = settings.shiftLightRangeRpm)
         Spacer(Modifier.height(8.dp))
         gauge(Modifier.fillMaxWidth().aspectRatio(1.25f))
         flags()

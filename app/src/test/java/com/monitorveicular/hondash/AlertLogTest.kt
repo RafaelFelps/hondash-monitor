@@ -41,7 +41,8 @@ class AlertLogTest {
         val sum = SessionSummary("x", "x", "x", 0, 5000, 51, 0.0, 0, null, 2, emptyMap())
         val a = sessionAlerts(sum, samples, AlertRule.defaults)!!
         assertTrue(a.reconstructed)
-        assertEquals(listOf("bat_low_running"), a.events.map { it.id })
+        // A queda de 0,1 s da bateria não vira alarme: a regra padrão exige 2 s (1.1.0)
+        assertTrue(a.events.isEmpty())
         assertEquals(listOf("ltft_rich"), a.discarded.map { it.first.id })
     }
 

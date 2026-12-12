@@ -102,40 +102,10 @@ fun SettingsScreen(settings: AppSettings, store: SettingsStore, repo: com.monito
         item {
             Section("Painel") {
                 ToggleRow("Manter tela ligada", settings.keepScreenOn) { v -> store.update { it.copy(keepScreenOn = v) } }
-                Text("Luz de troca de marcha: ${settings.shiftLightRpm.toInt()} rpm", color = AppColors.Text, modifier = Modifier.padding(top = 8.dp))
-                Slider(settings.shiftLightRpm, { v -> store.update { it.copy(shiftLightRpm = (v / 100).toInt() * 100f) } }, valueRange = 4000f..8800f)
             }
         }
-        item {
-            Section("Alertas") {
-                ToggleRow("Som", settings.alertSound) { v -> store.update { it.copy(alertSound = v) } }
-                ToggleRow("Vibração", settings.alertVibration) { v -> store.update { it.copy(alertVibration = v) } }
-                if (repo != null) OutlinedButton(onClick = { repo.emitTestAlert() }) { Text("Testar alerta") }
-                Spacer(Modifier.height(6.dp))
-                settings.alertRules.forEach { rule ->
-                    Column(Modifier.padding(vertical = 4.dp)) {
-                        ToggleRow(rule.describe(), rule.enabled) { v ->
-                            store.update { s -> s.copy(alertRules = s.alertRules.map { if (it.id == rule.id) it.copy(enabled = v) else it }) }
-                        }
-                        if (rule.enabled) {
-                            val c = rule.channel
-                            Slider(
-                                value = rule.threshold,
-                                onValueChange = { v ->
-                                    val step = if (c.decimals == 0) 1f else 0.1f
-                                    val rounded = Math.round(v / step) * step
-                                    store.update { s -> s.copy(alertRules = s.alertRules.map { if (it.id == rule.id) it.copy(threshold = rounded) else it }) }
-                                },
-                                valueRange = c.min..c.max,
-                            )
-                        }
-                    }
-                }
-                OutlinedButton(onClick = { store.update { it.copy(alertRules = com.monitorveicular.hondash.domain.AlertRule.defaults) } }) {
-                    Text("Restaurar padrões")
-                }
-            }
-        }
+        item { ShiftLightSection(settings, store) }
+        item { AlarmsSection(settings, store, repo) }
         item {
             Text("Monitor Hondash ${com.monitorveicular.hondash.BuildConfig.VERSION_NAME}  •  Scanner Hondash (hondash.net) em ECUs Honda OBD1/OBD2A 1992-2001.",
                 color = AppColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(8.dp))

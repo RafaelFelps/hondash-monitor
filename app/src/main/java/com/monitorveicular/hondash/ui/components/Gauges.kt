@@ -1,7 +1,9 @@
 package com.monitorveicular.hondash.ui.components
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,21 +63,33 @@ fun RpmGauge(rpm: Float?, redline: Float, max: Float, modifier: Modifier = Modif
     }
 }
 
-/** Barra de luzes de troca de marcha: acende progressivamente nos últimos 1500 rpm. */
+/** Barra de luzes de troca de marcha: acende progressivamente nos últimos [range] rpm e pisca no ponto de troca. */
 @Composable
-fun ShiftLight(rpm: Float?, shiftAt: Float, modifier: Modifier = Modifier) {
+fun ShiftLight(rpm: Float?, shiftAt: Float, modifier: Modifier = Modifier, range: Float = 1500f, height: androidx.compose.ui.unit.Dp = 10.dp) {
     val leds = 10
-    val v = rpm ?: 0f
-    val start = shiftAt - 1500f
-    val lit = (((v - start) / 1500f) * leds).toInt().coerceIn(0, leds)
-    val flash = v >= shiftAt
-    Row(modifier.fillMaxWidth().height(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val (lit, atShift) = com.monitorveicular.hondash.domain.ShiftLightEngine.ledsLit(rpm, shiftAt, range, leds)
+    val blink = if (atShift) {
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "shift")
+        t.animateFloat(1f, 0.15f, androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(90), androidx.compose.animation.core.RepeatMode.Reverse), label = "blink").value
+    } else 1f
+    Row(modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         repeat(leds) { i ->
-            val on = flash || i < lit
-            val c = when { flash -> AppColors.Blue; i < 4 -> AppColors.Green; i < 7 -> AppColors.Amber; else -> AppColors.Red }
-            Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(3.dp)).background(if (on) c else AppColors.SurfaceHigh))
+            val on = atShift || i < lit
+            val c = when { atShift -> AppColors.Blue.copy(alpha = blink); i < 4 -> AppColors.Green; i < 7 -> AppColors.Amber; else -> AppColors.Red }
+            Box(Modifier.weight(1f).height(height).clip(RoundedCornerShape(3.dp)).background(if (on) c else AppColors.SurfaceHigh))
         }
     }
+}
+
+/** Borda piscando em volta da tela inteira no ponto de troca de marcha. */
+@Composable
+fun ShiftFlashOverlay(active: Boolean, modifier: Modifier = Modifier) {
+    if (!active) return
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "flash")
+    val a = t.animateFloat(0.85f, 0f, androidx.compose.animation.core.infiniteRepeatable(
+        androidx.compose.animation.core.tween(120), androidx.compose.animation.core.RepeatMode.Reverse), label = "a").value
+    Box(modifier.border(10.dp, AppColors.Blue.copy(alpha = a)))
 }
 
 /** Bloco de valor com barra horizontal de faixa. */
